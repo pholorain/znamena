@@ -165,7 +165,9 @@ func _ready() -> void:
 		_board.add_child(row)
 		var score := Label.new()
 		score.add_theme_font_override("font", _display)
-		score.add_theme_color_override("font_color", Art.GOLD)
+		score.add_theme_color_override("font_color", Color("f0d48a"))
+		score.add_theme_constant_override("outline_size", 5)
+		score.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.04, 0.95))
 		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		score.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_score_col.add_child(score)
@@ -183,44 +185,80 @@ func _ready() -> void:
 	_deck.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_deck)
 	for i in 3:
-		var slip := ColorRect.new()
-		slip.color = Color("1a1612")
+		var slip := Panel.new()
+		var back := StyleBoxFlat.new()
+		back.bg_color = Color("241c16")
+		back.border_color = Color("c6a15a")
+		back.set_border_width_all(2)
+		back.set_corner_radius_all(4)
+		slip.add_theme_stylebox_override("panel", back)
 		slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slip.set_meta("tilt", [-7, -2, 4][i])
+		var mark := Label.new()
+		mark.text = "◆"
+		mark.add_theme_font_override("font", _display)
+		mark.add_theme_color_override("font_color", Color("e8c56a"))
+		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.set_anchors_preset(Control.PRESET_FULL_RECT)
+		slip.add_child(mark)
 		_deck.add_child(slip)
 	_deck_count = Label.new()
-	_deck_count.add_theme_font_override("font", _sans)
-	_deck_count.add_theme_color_override("font_color", Art.IVORY)
-	_deck_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_deck_count.add_theme_font_override("font", _display)
+	_deck_count.add_theme_color_override("font_color", Color("f6efe2"))
+	_deck_count.add_theme_constant_override("outline_size", 6)
+	_deck_count.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	_deck_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_deck_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_deck_count.z_index = 4
 	_deck.add_child(_deck_count)
+	var hud := CanvasLayer.new()
+	hud.layer = 20
+	add_child(hud)
 	_choice = HBoxContainer.new()
 	_choice.add_theme_constant_override("separation", 8)
 	_choice.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_choice)
+	hud.add_child(_choice)
 	_look = Label.new()
 	_look.add_theme_font_override("font", _sans)
-	_look.add_theme_font_size_override("font_size", 14)
-	_look.add_theme_color_override("font_color", Color(0.9, 0.86, 0.78, 0.9))
+	_look.add_theme_color_override("font_color", Color("f6efe2"))
+	_look.add_theme_constant_override("outline_size", 4)
+	_look.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_look.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_look.clip_text = true
-	add_child(_look)
+	hud.add_child(_look)
 	_flash = _make_flash()
-	add_child(_flash)
+	hud.add_child(_flash)
 	_overlay = ColorRect.new()
-	_overlay.color = Color(0, 0, 0, 0.45)
+	_overlay.color = Color(0.03, 0.04, 0.03, 0.72)
 	_overlay.visible = false
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_overlay.gui_input.connect(_on_overlay_input)
-	add_child(_overlay)
+	hud.add_child(_overlay)
 	_panel = Panel.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_panel.clip_contents = true
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.04, 0.043, 0.05, 0.94)
-	panel_style.border_color = Color(0.957, 0.937, 0.902, 0.28)
+	panel_style.bg_color = Color(0.22, 0.16, 0.1, 0.55)
+	panel_style.border_color = Color(0.96, 0.93, 0.86, 0.55)
 	panel_style.set_border_width_all(1)
-	panel_style.set_content_margin_all(16)
+	panel_style.set_corner_radius_all(16)
+	panel_style.shadow_color = Color(0, 0, 0, 0.55)
+	panel_style.shadow_size = 16
+	panel_style.shadow_offset = Vector2(0, 8)
 	_panel.add_theme_stylebox_override("panel", panel_style)
 	_overlay.add_child(_panel)
+	var granite := TextureRect.new()
+	granite.texture = Art.ui("granite.jpg")
+	granite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	granite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	granite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	granite.modulate = Color(1, 0.9, 0.75, 0.92)
+	granite.set_meta("chrome", true)
+	granite.z_index = -1
+	_panel.add_child(granite)
+	_apply_brush(_pass_button)
 
 
 func _make_seat(far: bool) -> Control:
@@ -317,7 +355,7 @@ func _text_button(text: String) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_override("font", _sans)
 	button.add_theme_font_size_override("font_size", 15)
-	button.add_theme_color_override("font_color", Color(0.965, 0.937, 0.886, 0.78))
+	button.add_theme_color_override("font_color", Color("f6efe2"))
 	button.add_theme_color_override("font_hover_color", Art.IVORY)
 	button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.28))
 	var empty := StyleBoxEmpty.new()
@@ -440,6 +478,29 @@ func _your_turn() -> bool:
 	return state != null and state.phase == "play" and state.turn == "player" and state.pending == null
 
 
+func _rem(n: float) -> float:
+	return n * 16.0 * (maxf(size.y, 1.0) / 720.0)
+
+
+func _apply_brush(button: Button) -> void:
+	var brush := Art.ui("brush-bar.png")
+	button.add_theme_font_override("font", _display)
+	button.add_theme_color_override("font_color", Color("f4ecdc"))
+	button.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+	button.add_theme_constant_override("outline_size", 4)
+	if brush == null:
+		return
+	var sb := StyleBoxTexture.new()
+	sb.texture = brush
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	for style_name in ["normal", "hover", "pressed", "focus"]:
+		button.add_theme_stylebox_override(style_name, sb)
+	var dim := sb.duplicate()
+	dim.modulate_color = Color(0.75, 0.75, 0.75, 0.85)
+	button.add_theme_stylebox_override("disabled", dim)
+
+
 func _layout_chrome() -> void:
 	if _bg == null:
 		return
@@ -448,33 +509,45 @@ func _layout_chrome() -> void:
 	_bg.size = area
 	_shade.position = Vector2.ZERO
 	_shade.size = area
-	var box := safe if safe.size.x > 20.0 else Rect2(Vector2(8, 8), area - Vector2(16, 16))
-	var u := clampf(box.size.y / 900.0, 0.72, 1.15)
-	_place_seat(_opp_seat, Vector2(box.position.x + 6, box.position.y + 4), u, true)
-	_place_seat(_you_seat, Vector2(box.position.x + 6, box.end.y - 74 * u), u, false)
+	var box := safe if safe.size.x > 20.0 else Rect2(Vector2(4, 4), area - Vector2(8, 8))
+	_place_seat(_opp_seat, Vector2(box.position.x + _rem(0.6), box.position.y + _rem(0.55)), true)
+	_place_seat(_you_seat, Vector2(box.position.x + _rem(0.55), box.end.y - _rem(4.6)), false)
+	var pill_size := int(_rem(0.95))
+	for button in [_leader_button, _discard_button, _rules_button, _resign_button]:
+		button.add_theme_font_size_override("font_size", pill_size)
+		button.add_theme_color_override("font_color", Color("f6efe2"))
 	var host: Control = _pill.get_meta("host")
 	host.reset_size()
-	var pill_size := host.get_combined_minimum_size()
-	host.size = pill_size
-	host.position = Vector2(box.end.x - pill_size.x - 8, box.position.y + 8)
-	_foe.position = Vector2(box.position.x + box.size.x * 0.5 - 210 * u, box.position.y + 6)
-	_foe.size = Vector2(420 * u, 78 * u)
-	_pass_button.add_theme_font_size_override("font_size", int(18 * u))
-	_pass_button.position = Vector2(box.position.x + 14, box.position.y + box.size.y * 0.40)
-	_pass_button.size = Vector2(92 * u, 42 * u)
-	var board_pos := Vector2(box.position.x + 128 * u, box.position.y + 96 * u)
-	var board_size := Vector2(box.size.x - 210 * u, box.size.y - 96 * u - 168 * u)
-	board_size.x = maxf(board_size.x, 200)
-	board_size.y = maxf(board_size.y, 160)
-	_board.position = board_pos
-	_board.size = Vector2(board_size.x - 78 * u, board_size.y)
-	_score_col.position = Vector2(board_pos.x + _board.size.x, board_pos.y)
-	_score_col.size = Vector2(74 * u, board_size.y)
+	var pill_box := host.get_combined_minimum_size()
+	var max_pill := box.size.x * 0.58
+	if pill_box.x > max_pill:
+		pill_box.x = max_pill
+	host.custom_minimum_size = pill_box
+	host.size = pill_box
+	host.position = Vector2(box.end.x - pill_box.x - _rem(0.5), box.position.y + _rem(0.55))
+	var foe_w := minf(_rem(26.0), box.size.x * 0.48)
+	var foe_h := _rem(4.8)
+	_foe.position = Vector2(box.position.x + box.size.x * 0.5 - foe_w * 0.5, box.position.y + _rem(1.15))
+	_foe.size = Vector2(foe_w, foe_h)
+	var pass_size := int(_rem(1.15))
+	_pass_button.add_theme_font_size_override("font_size", pass_size)
+	var pass_w := _display.get_string_size(_pass_button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, pass_size).x + _rem(2.8)
+	_pass_button.size = Vector2(maxf(pass_w, _rem(5.2)), _rem(2.7))
+	_pass_button.position = Vector2(box.position.x + _rem(1.05), box.position.y + box.size.y * 0.43 - _pass_button.size.y * 0.5)
+	var board_top := box.position.y + _rem(4.15)
+	var board_bottom := box.end.y - _rem(10.15)
+	var board_left := box.position.x + _rem(1.2)
+	var board_right := box.end.x - _rem(0.4)
+	var score_w := _rem(4.4)
+	_board.position = Vector2(board_left, board_top)
+	_board.size = Vector2(maxf(80.0, board_right - board_left - score_w), maxf(120.0, board_bottom - board_top))
+	_score_col.position = Vector2(_board.position.x + _board.size.x, board_top)
+	_score_col.size = Vector2(score_w, _board.size.y)
 	var row_h := _board.size.y / 4.0
 	for i in _rows.size():
 		var row: Control = _rows[i].control
 		row.position = Vector2(0, row_h * i)
-		row.size = Vector2(_board.size.x, row_h - 4)
+		row.size = Vector2(_board.size.x, row_h - _rem(0.2))
 		var weather: ColorRect = _rows[i].weather
 		weather.position = Vector2.ZERO
 		weather.size = row.size
@@ -483,74 +556,93 @@ func _layout_chrome() -> void:
 		particles.emission_rect_extents = Vector2(row.size.x * 0.45, 8)
 		var score: Label = _rows[i].score
 		score.position = Vector2(0, row_h * i)
-		score.size = Vector2(_score_col.size.x, row_h * 0.62)
-		score.add_theme_font_size_override("font_size", int(42 * u))
+		score.size = Vector2(score_w, row_h * 0.72)
+		score.add_theme_font_size_override("font_size", int(_rem(3.0)))
 		var note: Label = _rows[i].note
-		note.position = Vector2(0, row_h * i + row_h * 0.58)
-		note.size = Vector2(_score_col.size.x, row_h * 0.28)
-	_hand.position = Vector2(box.position.x + 210 * u, box.end.y - 158 * u)
-	_hand.size = Vector2(maxf(120, box.end.x - _hand.position.x - 120 * u), 150 * u)
-	_deck.position = Vector2(box.end.x - 108 * u, box.end.y - 132 * u)
-	_deck.size = Vector2(86 * u, 114 * u)
+		note.position = Vector2(0, row_h * i + row_h * 0.62)
+		note.size = Vector2(score_w, row_h * 0.28)
+		note.add_theme_font_size_override("font_size", int(_rem(0.7)))
+	var hand_h := _rem(8.9)
+	_hand.position = Vector2(box.position.x + _rem(15.0), box.end.y - hand_h - _rem(0.15))
+	_hand.size = Vector2(maxf(80.0, box.end.x - _rem(8.6) - _hand.position.x), hand_h)
+	_deck.size = Vector2(_rem(4.7), _rem(6.35))
+	_deck.position = Vector2(box.end.x - _deck.size.x - _rem(0.55), box.end.y - _deck.size.y - _rem(0.4))
 	_deck.rotation_degrees = -7
 	_deck.pivot_offset = Vector2(_deck.size.x * 0.7, _deck.size.y * 0.8)
+	var offsets := [Vector2(-7, 6), Vector2(0, 2), Vector2(6, -3)]
 	for i in 3:
-		var slip: ColorRect = _deck.get_child(i)
-		slip.position = Vector2(0, 0)
+		var slip: Control = _deck.get_child(i)
+		slip.position = offsets[i]
 		slip.size = _deck.size
 		slip.pivot_offset = _deck.size * 0.5
 		slip.rotation_degrees = float(slip.get_meta("tilt"))
-	_deck_count.position = Vector2(0, _deck.size.y - 22)
-	_deck_count.size = Vector2(_deck.size.x - 6, 20)
-	_choice.position = Vector2(_hand.position.x, _hand.position.y - 78 * u)
-	_choice.size = Vector2(_hand.size.x, 72 * u)
-	_look.position = Vector2(box.position.x + box.size.x * 0.22, _hand.position.y - 24)
-	_look.size = Vector2(box.size.x * 0.5, 20)
-	_flash.position = Vector2(box.position.x + box.size.x * 0.5 - 140, box.position.y + 92 * u)
-	_flash.size = Vector2(280, 110)
+		if slip.get_child_count() > 0 and slip.get_child(0) is Label:
+			slip.get_child(0).add_theme_font_size_override("font_size", int(_rem(1.6)))
+	_deck_count.position = Vector2(0, _deck.size.y - _rem(1.7))
+	_deck_count.size = Vector2(_deck.size.x, _rem(1.6))
+	_deck_count.add_theme_font_size_override("font_size", int(_rem(1.25)))
+	_choice.position = Vector2(_hand.position.x, _hand.position.y - _rem(4.6))
+	_choice.size = Vector2(_hand.size.x, _rem(4.4))
+	_look.add_theme_font_size_override("font_size", int(_rem(0.95)))
+	_look.position = Vector2(box.position.x + box.size.x * 0.18, _hand.position.y - _rem(1.3))
+	_look.size = Vector2(box.size.x * 0.64, _rem(1.2))
+	_flash.position = Vector2(box.position.x + box.size.x * 0.5 - _rem(8.5), box.position.y + _rem(5.6))
+	_flash.size = Vector2(_rem(17.0), _rem(6.4))
 	var flash_panel: Control = _flash.get_meta("panel")
 	flash_panel.position = Vector2.ZERO
 	flash_panel.size = _flash.size
 	var word: Label = _flash.get_meta("word")
-	word.position = Vector2(0, 8)
-	word.size = Vector2(_flash.size.x, 62)
+	word.position = Vector2(0, _rem(0.3))
+	word.size = Vector2(_flash.size.x, _rem(3.6))
+	word.add_theme_font_size_override("font_size", int(_rem(3.5)))
 	var who: Label = _flash.get_meta("who")
-	who.position = Vector2(0, 70)
-	who.size = Vector2(_flash.size.x, 28)
+	who.position = Vector2(0, _rem(4.0))
+	who.size = Vector2(_flash.size.x, _rem(1.6))
+	who.add_theme_font_size_override("font_size", int(_rem(1.0)))
 	_overlay.position = Vector2.ZERO
 	_overlay.size = area
 
 
-func _place_seat(seat: Control, at: Vector2, u: float, far: bool) -> void:
+func _place_seat(seat: Control, at: Vector2, far: bool) -> void:
+	var portrait_s := _rem(3.6)
 	seat.position = at
-	seat.size = Vector2(360 * u, 68 * u)
+	seat.size = Vector2(_rem(22.0), portrait_s + _rem(0.7))
 	var portrait: TextureRect = seat.get_meta("portrait")
-	portrait.position = Vector2(8, 6)
-	portrait.size = Vector2(56 * u, 56 * u)
-	var x := 72 * u
+	portrait.position = Vector2(_rem(0.35), _rem(0.35))
+	portrait.size = Vector2(portrait_s, portrait_s)
+	var x := portrait_s + _rem(0.9)
 	if far and _round_mark:
-		_round_mark.position = Vector2(x, 4)
-		_round_mark.size = Vector2(28, 28 * u)
-		_round_mark.add_theme_font_size_override("font_size", int(22 * u))
-		x += 24 * u
+		_round_mark.position = Vector2(x, _rem(0.15))
+		_round_mark.size = Vector2(_rem(1.8), _rem(1.8))
+		_round_mark.add_theme_font_size_override("font_size", int(_rem(1.7)))
+		_round_mark.add_theme_color_override("font_color", Color(0.965, 0.937, 0.886, 0.92))
+		x += _rem(1.7)
 	var name: Label = seat.get_meta("name")
-	name.position = Vector2(x, 6)
-	name.size = Vector2(150 * u, 26 * u)
-	name.add_theme_font_size_override("font_size", int(22 * u))
+	name.position = Vector2(x, _rem(0.2))
+	name.size = Vector2(_rem(9.5), _rem(1.5))
+	name.add_theme_font_size_override("font_size", int(_rem(1.35)))
+	name.add_theme_constant_override("outline_size", 4)
+	name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	var title: Label = seat.get_meta("title")
-	title.position = Vector2(x, 30 * u)
-	title.size = Vector2(150 * u, 18 * u)
-	title.add_theme_font_size_override("font_size", int(13 * u))
+	title.position = Vector2(x, _rem(1.65))
+	title.size = Vector2(_rem(10.0), _rem(1.05))
+	title.add_theme_font_size_override("font_size", int(_rem(0.85)))
+	title.add_theme_color_override("font_color", Color(0.965, 0.937, 0.886, 0.9))
 	var lives: Control = seat.get_meta("lives")
-	lives.position = Vector2(x, 48 * u)
-	lives.size = Vector2(40, 16)
+	lives.position = Vector2(x, _rem(2.75))
+	lives.size = Vector2(_rem(2.4), _rem(1.05))
 	var passed: Label = seat.get_meta("pass")
-	passed.position = Vector2(x + 46, 46 * u)
-	passed.size = Vector2(48, 16)
+	passed.position = Vector2(x + _rem(2.6), _rem(2.7))
+	passed.size = Vector2(_rem(2.6), _rem(1.0))
+	passed.add_theme_font_size_override("font_size", int(_rem(0.75)))
+	passed.add_theme_color_override("font_color", Color("e8c56a"))
 	var total: Label = seat.get_meta("total")
-	total.position = Vector2(seat.size.x - 78 * u, 8)
-	total.size = Vector2(68 * u, 52 * u)
-	total.add_theme_font_size_override("font_size", int(40 * u))
+	total.position = Vector2(seat.size.x - _rem(4.6), _rem(0.35))
+	total.size = Vector2(_rem(4.2), _rem(3.2))
+	total.add_theme_font_size_override("font_size", int(_rem(2.7)))
+	total.add_theme_color_override("font_color", Color("f3d48a"))
+	total.add_theme_constant_override("outline_size", 5)
+	total.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.9))
 
 
 func _refresh_chrome() -> void:
@@ -789,8 +881,8 @@ func _sync_cards(animate: bool) -> void:
 func _hand_specs() -> Array:
 	var cards: Array = state.player.hand
 	var count := cards.size()
-	var card_h := minf(146.0, _hand.size.y * 0.94)
-	var card_w := card_h * 0.78
+	var card_h := minf(_rem(8.55), _hand.size.y * 0.96)
+	var card_w := card_h * (6.7 / 8.55)
 	var specs: Array = []
 	if count == 0:
 		return specs
@@ -818,7 +910,7 @@ func _hand_specs() -> Array:
 			"hot": false,
 			"linger": false,
 			"lifted": lifted,
-			"z": 50 if lifted else i,
+			"z": 6 if lifted else i,
 			"origin": "deck",
 		})
 	return specs
@@ -832,8 +924,8 @@ func _board_specs() -> Array:
 		var n := cards.size()
 		if n == 0:
 			continue
-		var card_h := minf(row.size.y * 0.9, 132.0)
-		var card_w := card_h * 0.78
+		var card_h := minf(_rem(7.15), row.size.y * 0.94)
+		var card_w := card_h * (5.55 / 7.15)
 		var step := card_w
 		if n > 1:
 			step = minf(card_w + 8.0, maxf(20.0, (row.size.x - card_w) / float(n - 1)))
@@ -1026,14 +1118,20 @@ func _open_inspect(def_id: String) -> void:
 func _open_modal(kind: String, extra := "") -> void:
 	_overlay.set_meta("kind", kind)
 	_overlay.set_meta("extra", extra)
+	_overlay.modulate = Color.WHITE
 	_overlay.visible = true
+	_panel.modulate = Color.WHITE
+	_panel.scale = Vector2.ONE
 	_fill_overlay()
+	_present_panel()
+
+
+func _present_panel() -> void:
+	_panel.modulate = Color.WHITE
+	_panel.pivot_offset = _panel.size * 0.5
 	_panel.scale = Vector2(0.96, 0.96)
-	_panel.modulate.a = 0.0
 	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(_panel, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_panel, "modulate:a", 1.0, 0.28)
+	tw.tween_property(_panel, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _close_modal() -> void:
@@ -1063,18 +1161,24 @@ func _fill_overlay() -> void:
 	if kind == "":
 		_overlay.visible = false
 		return
-	if kind in ["round", "starter"] and not _overlay.visible:
+	if kind in ["round", "starter"]:
 		_overlay.visible = true
+		_overlay.modulate = Color.WHITE
 		_overlay.set_meta("kind", kind)
-		_panel.scale = Vector2(0.96, 0.96)
-		var tw := create_tween()
-		tw.tween_property(_panel, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var old_children := _panel.get_children()
 	for child in old_children:
+		if child.get_meta("chrome", false):
+			continue
 		_panel.remove_child(child)
 		child.free()
-	_panel.position = Vector2(size.x * 0.5 - 280, size.y * 0.5 - 160)
-	_panel.size = Vector2(560, 280)
+	_panel.modulate = Color.WHITE
+	_panel.scale = Vector2.ONE
+	_panel.position = Vector2(size.x * 0.5 - _rem(14), size.y * 0.5 - _rem(7))
+	_panel.size = Vector2(_rem(28), _rem(14))
+	for child in _panel.get_children():
+		if child.get_meta("chrome", false):
+			child.position = Vector2.ZERO
+			child.size = _panel.size
 	if kind == "inspect":
 		_fill_inspect(str(_overlay.get_meta("extra", "")))
 	elif kind == "rules":
@@ -1085,18 +1189,25 @@ func _fill_overlay() -> void:
 		_fill_starter()
 	elif kind == "round":
 		_fill_round()
+	for child in _panel.get_children():
+		if child.get_meta("chrome", false):
+			child.position = Vector2.ZERO
+			child.size = _panel.size
 
 
 func _fill_inspect(def_id: String) -> void:
 	var card := Catalog.def_of(def_id)
 	if card.is_empty():
 		return
-	_panel.size = Vector2(minf(760, size.x * 0.8), minf(360, size.y * 0.7))
+	var card_w := _rem(11.5)
+	var card_h := _rem(16.5)
+	_panel.size = Vector2(minf(_rem(40.0), size.x * 0.94), card_h + _rem(1.8))
 	_panel.position = (size - _panel.size) * 0.5
 	var view: Panel = CardView.new()
 	view.show_card(def_id, int(card.power), "focus")
-	view.position = Vector2(16, 16)
-	view.size = Vector2(180, 240)
+	view.position = Vector2(_rem(0.9), _rem(0.9))
+	view.size = Vector2(card_w, card_h)
+	view.z_index = 1
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(view)
 	var faction := "Нейтральная" if card.faction == "neutral" else str(Catalog.FACTIONS[card.faction].name)
@@ -1110,8 +1221,11 @@ func _fill_inspect(def_id: String) -> void:
 		card.flavor,
 		Catalog.describe(card),
 	])
-	copy.position = Vector2(214, 16)
-	copy.size = Vector2(_panel.size.x - 230, _panel.size.y - 32)
+	copy.position = Vector2(card_w + _rem(1.6), _rem(0.8))
+	copy.size = Vector2(_panel.size.x - card_w - _rem(2.4), _panel.size.y - _rem(1.6))
+	copy.add_theme_font_size_override("font_size", int(_rem(1.05)))
+	copy.add_theme_color_override("font_color", Color("f6efe2"))
+	copy.z_index = 1
 	_panel.add_child(copy)
 	_look.text = "%s. %s" % [card.name, card.flavor]
 
@@ -1174,58 +1288,78 @@ func _pile(title: String, cards: Array, x: float) -> void:
 
 
 func _fill_starter() -> void:
+	_panel.size = Vector2(minf(_rem(28.0), size.x * 0.92), _rem(13.2))
+	_panel.position = (size - _panel.size) * 0.5
 	var title := _title_label("Кто открывает раунд?")
-	title.position = Vector2(20, 28)
-	title.size = Vector2(_panel.size.x - 40, 48)
+	title.add_theme_font_size_override("font_size", int(_rem(2.25)))
+	title.position = Vector2(_rem(1.1), _rem(1.15))
+	title.size = Vector2(_panel.size.x - _rem(2.2), _rem(2.6))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.z_index = 2
 	_panel.add_child(title)
 	var body := _body_label("Лесной Союз ходит первым только если сам так решил. Вторым обычно спокойнее.")
-	body.position = Vector2(40, 84)
-	body.size = Vector2(_panel.size.x - 80, 48)
+	body.position = Vector2(_rem(1.6), _rem(4.0))
+	body.size = Vector2(_panel.size.x - _rem(3.2), _rem(2.6))
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.z_index = 2
 	_panel.add_child(body)
 	var mine := _solid_button("Я")
-	mine.position = Vector2(_panel.size.x * 0.5 - 140, 160)
+	mine.size = Vector2(_rem(7.2), _rem(2.7))
+	mine.position = Vector2(_panel.size.x * 0.5 - _rem(8.0), _rem(8.2))
+	mine.z_index = 2
 	mine.pressed.connect(func(): _act({"type": "choose-starter", "starter": "player"}))
 	_panel.add_child(mine)
-	var foe := _text_button("Соперник")
-	foe.position = Vector2(_panel.size.x * 0.5 + 20, 166)
+	var foe := _outline_button("Соперник")
+	foe.size = Vector2(_rem(8.4), _rem(2.7))
+	foe.position = Vector2(_panel.size.x * 0.5 + _rem(0.3), _rem(8.2))
+	foe.z_index = 2
 	foe.pressed.connect(func(): _act({"type": "choose-starter", "starter": "opponent"}))
 	_panel.add_child(foe)
 
 
 func _fill_round() -> void:
+	_panel.size = Vector2(minf(_rem(28.0), size.x * 0.92), _rem(14.5))
+	_panel.position = (size - _panel.size) * 0.5
 	var copy := _result_copy()
 	var title := _title_label(copy.title)
-	title.position = Vector2(20, 24)
-	title.size = Vector2(_panel.size.x - 40, 56)
+	title.position = Vector2(_rem(1.1), _rem(1.0))
+	title.size = Vector2(_panel.size.x - _rem(2.2), _rem(3.0))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 42)
+	title.add_theme_font_size_override("font_size", int(_rem(2.6)))
+	title.z_index = 2
 	_panel.add_child(title)
 	if state.recap.size() > 0:
 		var last = state.recap.back()
 		var score := _title_label("%s : %s" % [last.player, last.opponent])
-		score.position = Vector2(20, 86)
-		score.size = Vector2(_panel.size.x - 40, 40)
+		score.position = Vector2(_rem(1.1), _rem(4.2))
+		score.size = Vector2(_panel.size.x - _rem(2.2), _rem(2.4))
 		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		score.z_index = 2
 		_panel.add_child(score)
 	var detail := _body_label(copy.detail)
-	detail.position = Vector2(40, 136)
-	detail.size = Vector2(_panel.size.x - 80, 48)
+	detail.position = Vector2(_rem(1.6), _rem(6.8))
+	detail.size = Vector2(_panel.size.x - _rem(3.2), _rem(2.4))
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail.z_index = 2
 	_panel.add_child(detail)
 	if state.phase == "round-end":
 		var button := _solid_button("Дальше")
-		button.position = Vector2(_panel.size.x * 0.5 - 70, 196)
+		button.size = Vector2(_rem(8.0), _rem(2.7))
+		button.position = Vector2(_panel.size.x * 0.5 - _rem(4.0), _rem(10.0))
+		button.z_index = 2
 		button.pressed.connect(func(): _act({"type": "continue"}))
 		_panel.add_child(button)
 	else:
 		var again := _solid_button("Ещё партия")
-		again.position = Vector2(_panel.size.x * 0.5 - 180, 196)
+		again.size = Vector2(_rem(9.0), _rem(2.7))
+		again.position = Vector2(_panel.size.x * 0.5 - _rem(9.6), _rem(10.0))
+		again.z_index = 2
 		again.pressed.connect(func(): rematch_requested.emit())
 		_panel.add_child(again)
-		var other := _text_button("Другое знамя")
-		other.position = Vector2(_panel.size.x * 0.5 + 20, 202)
+		var other := _outline_button("Другое знамя")
+		other.size = Vector2(_rem(9.2), _rem(2.7))
+		other.position = Vector2(_panel.size.x * 0.5 + _rem(0.4), _rem(10.0))
+		other.z_index = 2
 		other.pressed.connect(func(): exited.emit())
 		_panel.add_child(other)
 
@@ -1262,9 +1396,12 @@ func _title_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_override("font", _display)
-	label.add_theme_font_size_override("font_size", 28)
-	label.add_theme_color_override("font_color", Art.IVORY)
+	label.add_theme_font_size_override("font_size", int(_rem(1.8)))
+	label.add_theme_color_override("font_color", Color("f6efe2"))
+	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.z_index = 2
 	return label
 
 
@@ -1272,9 +1409,10 @@ func _body_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_override("font", _sans)
-	label.add_theme_font_size_override("font_size", 15)
-	label.add_theme_color_override("font_color", Color(0.85, 0.82, 0.74, 0.92))
+	label.add_theme_font_size_override("font_size", int(_rem(1.05)))
+	label.add_theme_color_override("font_color", Color("f3e6c8"))
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.z_index = 2
 	return label
 
 
@@ -1282,16 +1420,31 @@ func _solid_button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(120, 42)
+	button.custom_minimum_size = Vector2(_rem(6.5), _rem(2.7))
+	button.size = button.custom_minimum_size
+	button.add_theme_font_size_override("font_size", int(_rem(1.2)))
+	_apply_brush(button)
+	return button
+
+
+func _outline_button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(_rem(7.5), _rem(2.7))
+	button.size = button.custom_minimum_size
 	button.add_theme_font_override("font", _display)
-	button.add_theme_font_size_override("font_size", 20)
-	button.add_theme_color_override("font_color", Color("f4ecdc"))
-	var brush := Art.ui("brush-bar.png")
-	if brush:
-		var sb := StyleBoxTexture.new()
-		sb.texture = brush
-		for style_name in ["normal", "hover", "pressed", "focus"]:
-			button.add_theme_stylebox_override(style_name, sb)
+	button.add_theme_font_size_override("font_size", int(_rem(1.15)))
+	button.add_theme_color_override("font_color", Color("f6efe2"))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.12, 0.09, 0.06, 0.35)
+	sb.border_color = Color("e8c56a")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = _rem(0.8)
+	sb.content_margin_right = _rem(0.8)
+	for style_name in ["normal", "hover", "pressed", "focus"]:
+		button.add_theme_stylebox_override(style_name, sb)
 	return button
 
 

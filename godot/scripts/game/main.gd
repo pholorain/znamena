@@ -105,7 +105,11 @@ func _safe_rect() -> Rect2:
 	var top := float(screen.position.y) * sy
 	var right := vp.x - float(win.x - screen.end.x) * sx
 	var bottom := vp.y - float(win.y - screen.end.y) * sy
-	return Rect2(left, top, maxf(40.0, right - left), maxf(40.0, bottom - top)).grow(-6)
+	var rect := Rect2(left, top, right - left, bottom - top)
+	rect = rect.intersection(Rect2(Vector2.ZERO, vp))
+	if rect.size.x < 40.0 or rect.size.y < 40.0:
+		return Rect2(Vector2(8, 8), vp - Vector2(16, 16))
+	return rect.grow(-4)
 
 
 func _build_rules() -> Control:

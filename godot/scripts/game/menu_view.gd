@@ -190,7 +190,7 @@ func _layout() -> void:
 	if area.x < 10.0 or area.y < 10.0:
 		return
 	var inset := safe if safe.size.x > 10.0 else Rect2(Vector2.ZERO, area)
-	var u := clampf(area.y / 1080.0, 0.78, 1.2)
+	var u := maxf(area.y / 720.0, 0.85)
 	_scene.position = Vector2.ZERO
 	_scene.size = area
 	_shade.position = Vector2.ZERO
@@ -198,7 +198,7 @@ func _layout() -> void:
 	var hero_box := Rect2(0, 0, area.x * 0.46, area.y)
 	_hero.position = hero_box.position
 	_hero.size = hero_box.size
-	_brand.add_theme_font_size_override("font_size", int(22 * u))
+	_brand.add_theme_font_size_override("font_size", int(17 * u))
 	_brand.position = Vector2(inset.position.x + 18, inset.position.y + 12)
 	_brand.size = Vector2(280, 36 * u)
 	_rules.add_theme_font_size_override("font_size", int(16 * u))
@@ -207,9 +207,9 @@ func _layout() -> void:
 	var copy_x := maxf(area.x * 0.46, inset.position.x + 16)
 	var copy_w := minf(area.x * 0.38, inset.end.x - copy_x - 120)
 	copy_w = maxf(copy_w, 220)
-	_quote.add_theme_font_size_override("font_size", int(26 * u))
-	_title.add_theme_font_size_override("font_size", int(74 * u))
-	_passive.add_theme_font_size_override("font_size", int(18 * u))
+	_quote.add_theme_font_size_override("font_size", int(20 * u))
+	_title.add_theme_font_size_override("font_size", int(minf(area.x * 0.054, 77.0 * u)))
+	_passive.add_theme_font_size_override("font_size", int(16 * u))
 	_quote.position = Vector2(copy_x, 0)
 	_quote.size = Vector2(copy_w, 36 * u)
 	_title.position = Vector2(copy_x, 0)
@@ -218,10 +218,13 @@ func _layout() -> void:
 	_passive.size = Vector2(copy_w, 72 * u)
 	_leaders.position = Vector2(copy_x, 0)
 	_leaders.size = Vector2(copy_w, 160 * u)
-	var text_w := _display.get_string_size("К бою", HORIZONTAL_ALIGNMENT_LEFT, -1, int(28 * u)).x
-	_war.custom_minimum_size = Vector2(text_w + 46, 52 * u)
+	var text_w := _display.get_string_size("К бою", HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * u)).x
+	_war.custom_minimum_size = Vector2(text_w + 36 * u, 43 * u)
 	_war.size = _war.custom_minimum_size
-	_war.add_theme_font_size_override("font_size", int(28 * u))
+	_war.add_theme_font_size_override("font_size", int(18 * u))
+	_war.add_theme_color_override("font_color", Color("f4ecdc"))
+	_war.add_theme_constant_override("outline_size", 3)
+	_war.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	var block_h := _quote.size.y + _title.get_minimum_size().y + 8 + _passive.size.y + 16 + _leaders.size.y + 16 + _war.size.y
 	var y := area.y * 0.46 - block_h * 0.15
 	y = clampf(y, inset.position.y + 56, inset.end.y - block_h - 12)
@@ -243,7 +246,7 @@ func _layout() -> void:
 	var list_top := area.y * 0.5 - 90 * u
 	for i in _faction_buttons.size():
 		var button: Button = _faction_buttons[i]
-		button.add_theme_font_size_override("font_size", int(22 * u))
+		button.add_theme_font_size_override("font_size", int(17 * u))
 		var bw := 140.0 * u
 		var bh := 36.0 * u
 		button.position = Vector2(list_x - bw, list_top + i * 46 * u)
