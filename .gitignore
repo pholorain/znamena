@@ -44,3 +44,4 @@ next-env.d.ts
 godot/.godot/
 godot/android/build/
 *.apk
+!znamena-godot.apk
