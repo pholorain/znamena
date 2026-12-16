@@ -35,6 +35,7 @@ export function CardFace({
   const shown = power ?? card.power
   const special = !isUnit(card)
   const label = tags(card)[0]
+  const mark = shown === 0 ? "–" : String(shown)
   const held = useRef(false)
   const timer = useRef<number | null>(null)
   const origin = useRef({ x: 0, y: 0 })
@@ -104,15 +105,10 @@ export function CardFace({
       }}
     >
       <img src={portraitFor(card.faction, card.mark).src} alt="" className="card-art" draggable={false} />
-      <span className="card-sheet">
-        <span className="card-rule" />
-        <span className="card-power">{shown}</span>
-        <span className="card-notch" />
-        <span className="card-name">{card.name}</span>
-        {label ? <span className="card-tag">{label}</span> : null}
-        <span className="card-blurb">{card.flavor}</span>
-        {linger ? <span className="card-linger">остался</span> : null}
-      </span>
+      <span className="card-rank">{mark}</span>
+      {label ? <span className="card-tag">{label}</span> : null}
+      <span className="card-pip">{mark}</span>
+      {linger ? <span className="card-linger">остался</span> : null}
     </button>
   )
 }

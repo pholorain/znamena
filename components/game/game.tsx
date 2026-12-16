@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useCardMotions } from "@/components/game/motion"
 import { CardBack, CardFace } from "@/components/game/card-face"
-import { Sprite } from "@/components/game/sprites"
+import { HERO, SCENE, STAGE_SHORT } from "@/components/game/stages"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -95,58 +95,51 @@ function Menu({
   onLeader: (factionId: FactionId, id: string) => void
   onStart: () => void
 }) {
+  const side = FACTIONS[faction]
   return (
-    <main className="menu-shell felt mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 sm:py-12">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs tracking-[0.28em] text-[var(--brass)] uppercase">Поле и осада</p>
-          <h1 className="wordmark mt-2 text-6xl sm:text-7xl">Знамёна</h1>
-          <p className="mt-3 max-w-xl text-lg text-[var(--ivory-dim)]">
-            Два знамени. Кто соберёт больше силы — забирает раунд. Потеряли оба — партия кончена.
-          </p>
-        </div>
+    <main className="stage">
+      <img key={`${faction}-scene`} src={SCENE[faction].src} alt="" className="stage-scene" />
+      <img key={`${faction}-hero`} src={HERO[faction].src} alt="" className="stage-hero" />
+      <div className="stage-shade" />
+      <header className="stage-nav">
+        <span className="stage-brand">Знамёна</span>
         <RulesDialog />
       </header>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {(Object.keys(FACTIONS) as FactionId[]).map((id) => {
-          const side = FACTIONS[id]
-          const selected = faction === id
-          return (
-            <div key={id} className={cn("faction-card", selected && "is-on")}>
-              <button type="button" className="text-left" data-testid={`faction-${id}`} onClick={() => onFaction(id)}>
-                <Sprite mark={id === "north" ? "banner" : id === "crown" ? "crown" : id === "forest" ? "leaf" : "wolf"} color={side.color} className="mb-3 h-16 w-16" />
-                <span className="wordmark block text-4xl" style={{ color: side.color }}>
-                  {side.name}
-                </span>
-                <span className="mt-1 block text-sm text-[var(--ivory-dim)]">{side.epithet}</span>
-                <span className="mt-3 block text-sm leading-snug">{side.passive}</span>
-              </button>
-              <div className="mt-auto grid gap-2">
-                {leadersOf(id).map((leader) => (
-                  <button
-                    key={leader.id}
-                    type="button"
-                    className={cn("leader-pick", leaderId === leader.id && "is-on")}
-                    aria-pressed={leaderId === leader.id}
-                    onClick={() => onLeader(id, leader.id)}
-                  >
-                    <span className="block font-semibold">{leader.name}</span>
-                    <span className="mt-0.5 block text-xs leading-snug text-[var(--ivory-dim)]">{leader.text}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-      <div className="menu-start flex flex-wrap items-center gap-4">
+      <nav className="stage-list" aria-label="Знамя">
+        {(Object.keys(FACTIONS) as FactionId[]).map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={cn(faction === id && "is-on")}
+            data-testid={`faction-${id}`}
+            onClick={() => onFaction(id)}
+          >
+            {STAGE_SHORT[id]}
+          </button>
+        ))}
+      </nav>
+      <section className="stage-copy">
+        <p className="stage-quote">«{side.epithet}»</p>
+        <h1>{side.name}</h1>
+        <p className="stage-passive">{side.passive}</p>
+        <div className="stage-leaders">
+          {leadersOf(faction).map((leader) => (
+            <button
+              key={leader.id}
+              type="button"
+              className={cn("leader-pick", leaderId === leader.id && "is-on")}
+              aria-pressed={leaderId === leader.id}
+              onClick={() => onLeader(faction, leader.id)}
+            >
+              <span className="block">{leader.name}</span>
+              <span className="leader-text">{leader.text}</span>
+            </button>
+          ))}
+        </div>
         <Button className="war-button" data-testid="start-match" onClick={onStart}>
           К бою
         </Button>
-        <p className="max-w-md text-sm text-[var(--ivory-dim)]">
-          Соперник сядет напротив со своей колодой. Пас бережёт руку: иногда раунд дешевле отдать, чем выложить героя.
-        </p>
-      </div>
+      </section>
     </main>
   )
 }
@@ -223,7 +216,7 @@ function Table({
   const looked = look ? defOf(look) : null
 
   return (
-    <main ref={tableRef} className="table-shell felt relative mx-auto flex min-h-dvh max-w-[1240px] flex-col gap-2 px-2 py-2 sm:px-4" data-testid="board">
+    <main ref={tableRef} className="table-shell felt relative flex flex-col" data-testid="board">
       <header className="table-head flex flex-wrap items-center justify-between gap-3">
         <SideTitle name={foe.name} leader={leaderById(match.opponent.leaderId).name} lives={match.opponent.lives} color={foe.color} passed={match.phase === "play" && match.opponent.passed} />
         <div className="round-meta text-center">
