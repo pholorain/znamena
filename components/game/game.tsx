@@ -228,21 +228,34 @@ function Table({
         </div>
         <div className="arena">
           <aside className="rail">
-            <p className="rail-round">Раунд {match.round}</p>
-            <div className="rail-side">
-              <p className="rail-name" style={{ color: foe.color }}>{STAGE_SHORT[match.opponent.faction]}</p>
-              <p className="rail-leader">{leaderById(match.opponent.leaderId).name}</p>
-              <Lives lives={match.opponent.lives} color={foe.color} />
-              {match.phase === "play" && match.opponent.passed ? <span className="pass-seal">пас</span> : null}
+            <div className="rail-half">
+              <img className="rail-portrait" src={HERO[match.opponent.faction].src} alt="" />
+              <div className="rail-id">
+                <p className="rail-name" style={{ color: foe.color }}>{STAGE_SHORT[match.opponent.faction]}</p>
+                <p className="rail-leader">{leaderById(match.opponent.leaderId).name}</p>
+                <Lives lives={match.opponent.lives} color={foe.color} />
+                {match.phase === "play" && match.opponent.passed ? <span className="pass-seal">пас</span> : null}
+              </div>
               <p className={cn("rail-score", theirs > yours && "is-ahead")}>{theirs}</p>
             </div>
-            <WeatherPills state={match} />
-            <div className="rail-side is-near">
+            <div className="rail-half is-near">
+              <img className="rail-portrait" src={HERO[match.player.faction].src} alt="" />
+              <div className="rail-id">
+                <p className="rail-name" style={{ color: you.color }}>{STAGE_SHORT[match.player.faction]}</p>
+                <p className="rail-leader">{leader.name}</p>
+                <Lives lives={match.player.lives} color={you.color} />
+                {match.phase === "play" && match.player.passed ? <span className="pass-seal">пас</span> : null}
+                {match.phase === "mulligan" ? (
+                  <Button className="rail-pass" data-testid="confirm-mulligan" onClick={() => act({ type: "confirm-mulligan" })}>
+                    В бой
+                  </Button>
+                ) : (
+                  <Button className="rail-pass" data-testid="pass" disabled={!yourTurn} onClick={() => act({ type: "pass" })}>
+                    Пас
+                  </Button>
+                )}
+              </div>
               <p className={cn("rail-score", yours > theirs && "is-ahead")}>{yours}</p>
-              <Lives lives={match.player.lives} color={you.color} />
-              {match.phase === "play" && match.player.passed ? <span className="pass-seal">пас</span> : null}
-              <p className="rail-name" style={{ color: you.color }}>{STAGE_SHORT[match.player.faction]}</p>
-              <p className="rail-leader">{leader.name}</p>
             </div>
           </aside>
           <div className="planks">
@@ -272,15 +285,6 @@ function Table({
 
       <ChoiceBar state={match} onAct={act} onInspect={showCard} onHold={showCard} onRelease={hideCard} />
       <footer className="table-foot flex flex-wrap items-center gap-2">
-        {match.phase === "mulligan" ? (
-          <Button className="war-button" data-testid="confirm-mulligan" onClick={() => act({ type: "confirm-mulligan" })}>
-            В бой
-          </Button>
-        ) : (
-          <Button className="war-button" data-testid="pass" disabled={!yourTurn} onClick={() => act({ type: "pass" })}>
-            Пас
-          </Button>
-        )}
         <Button variant="outline" disabled={!readyLeader} onClick={() => act({ type: "leader" })}>
           {leader.name}
         </Button>
@@ -432,16 +436,6 @@ function ScoreNum({ value, ahead, align }: { value: number; ahead: boolean; alig
   return <p className={cn("score-num", align === "end" && "text-right", ahead && "is-ahead", bump && "is-bump")}>{value}</p>
 }
 
-function WeatherPills({ state }: { state: GameState }) {
-  const active = ROWS.filter((row) => state.weather[row])
-  if (!active.length) return null
-  return (
-    <span className="weather-note">
-      {active.map((row) => (row === "field" ? "стужа" : "ливень")).join(" · ")}
-    </span>
-  )
-}
-
 function usePackedRow(count: number) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -505,6 +499,7 @@ function BattleRow({
           <span className="row-short">{row === "field" ? "Поле" : "Осада"}</span>
         </p>
         <RowPower value={rowPower(state, side, row)} />
+        {state.weather[row] ? <span className="row-weather">{row === "field" ? "стужа" : "ливень"}</span> : null}
         {state.rows[side][row].horn ? <span className="row-horn text-[0.68rem] text-[var(--brass)]">рог</span> : null}
       </div>
       <div className="row-cards" ref={rowRef}>
