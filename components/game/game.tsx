@@ -280,6 +280,8 @@ function Table({
         )}
       </p>
 
+      <div className="hand-bay">
+      <div className="hand-scroll">
       <div className="hand-row">
         {match.player.hand.map((card, index) => {
           const shift = index - (match.player.hand.length - 1) / 2
@@ -304,6 +306,20 @@ function Table({
           )
         })}
         {match.player.hand.length === 0 ? <p className="row-empty self-center">В руке пусто.</p> : null}
+      </div>
+      </div>
+      <div className="draw-deck" aria-label={`В колоде ${match.player.deck.length}`}>
+        {match.player.deck.length > 0 ? (
+          <>
+            <i />
+            <i />
+            <i />
+            <span>{match.player.deck.length}</span>
+          </>
+        ) : (
+          <span className="deck-empty">пусто</span>
+        )}
+      </div>
       </div>
 
       <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={setLook} onHold={setLens} />

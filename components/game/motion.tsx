@@ -33,7 +33,7 @@ export function useCardMotions(root: RefObject<HTMLElement | null>, signature: s
       const dx = old.left - box.left
       const dy = old.top - box.top
       if (Math.hypot(dx, dy) < 3 && Math.abs(old.width - box.width) < 3) continue
-      if (Math.abs(dy) > 20) fly(node, old, box, live.current)
+      if (Math.abs(dy) > 20) fly(node, old, place(node), live.current)
       else {
         live.current.push(
           node.animate(
@@ -46,18 +46,16 @@ export function useCardMotions(root: RefObject<HTMLElement | null>, signature: s
 
     if (!reduced() && fresh.length) {
       const pile = host.querySelector(".foe-hand .card-back")?.getBoundingClientRect()
-      const deck = host.querySelector(".round-meta")?.getBoundingClientRect()
+      const deck = host.querySelector(".draw-deck")?.getBoundingClientRect()
       const stagger = fresh.length >= 4
       fresh.forEach((node, index) => {
-        const box = node.getBoundingClientRect()
-        const origin =
-          !stagger && node.dataset.where === "board" && node.dataset.owner === "opponent" && pile
-            ? pile
-            : !stagger && node.dataset.where === "hand" && deck
-              ? deck
-              : null
-        if (origin) {
-          fly(node, origin, box, live.current)
+        const box = place(node)
+        if (node.dataset.where === "hand" && deck) {
+          fly(node, deck, box, live.current, { flip: true, delay: stagger ? index * 90 : 0 })
+          return
+        }
+        if (node.dataset.where === "board" && node.dataset.owner === "opponent" && pile) {
+          fly(node, pile, box, live.current)
           return
         }
         live.current.push(
@@ -72,8 +70,12 @@ export function useCardMotions(root: RefObject<HTMLElement | null>, signature: s
       })
     }
 
-    prev.current = next
+    let alive = true
+    queueMicrotask(() => {
+      if (alive) prev.current = next
+    })
     return () => {
+      alive = false
       for (const anim of live.current) anim.cancel()
       live.current = []
       host.querySelectorAll<HTMLElement>("[data-card]").forEach((node) => {
@@ -83,35 +85,68 @@ export function useCardMotions(root: RefObject<HTMLElement | null>, signature: s
   }, [signature, root])
 }
 
-function fly(node: HTMLElement, from: DOMRect, to: DOMRect, bucket: Animation[]) {
+function place(node: HTMLElement) {
+  const box = node.getBoundingClientRect()
+  const width = node.offsetWidth
+  const height = node.offsetHeight
+  return new DOMRect(box.left + box.width / 2 - width / 2, box.top + box.height / 2 - height / 2, width, height)
+}
+
+function fly(
+  node: HTMLElement,
+  from: DOMRect,
+  to: DOMRect,
+  bucket: Animation[],
+  options: { flip?: boolean; delay?: number } = {},
+) {
+  const stage = document.createElement("div")
+  stage.style.position = "fixed"
+  stage.style.inset = "0"
+  stage.style.perspective = "900px"
+  stage.style.pointerEvents = "none"
+  stage.style.zIndex = "36"
   const ghost = node.cloneNode(true) as HTMLElement
   ghost.removeAttribute("data-card")
-  ghost.style.position = "fixed"
-  ghost.style.left = "0"
-  ghost.style.top = "0"
+  ghost.removeAttribute("data-where")
+  ghost.style.position = "absolute"
   ghost.style.margin = "0"
   ghost.style.width = `${to.width}px`
   ghost.style.height = `${to.height}px`
-  ghost.style.zIndex = "36"
-  ghost.style.pointerEvents = "none"
-  ghost.style.transformOrigin = "top left"
-  document.body.appendChild(ghost)
+  ghost.style.transformOrigin = "center center"
+  ghost.style.transformStyle = "preserve-3d"
+  if (options.flip) {
+    ghost.querySelectorAll<HTMLElement>(".card-face").forEach((face) => {
+      face.style.backfaceVisibility = "hidden"
+      face.style.transform = "translateZ(1px)"
+    })
+    const back = document.createElement("span")
+    back.className = "fly-back"
+    ghost.appendChild(back)
+  }
+  stage.appendChild(ghost)
+  document.body.appendChild(stage)
   node.style.opacity = "0"
   const sx = Math.max(from.width, 8) / Math.max(to.width, 8)
   const sy = Math.max(from.height, 8) / Math.max(to.height, 8)
-  const arcX = (from.left + to.left) / 2
-  const arcY = Math.min(from.top, to.top) - 48
+  const fromCx = from.left + from.width / 2
+  const toCx = to.left + to.width / 2
+  const fromCy = from.top + from.height / 2
+  const toCy = to.top + to.height / 2
+  const at = (cx: number, cy: number) => ({ left: `${cx - to.width / 2}px`, top: `${cy - to.height / 2}px` })
+  const arc = at((fromCx + toCx) / 2, Math.min(fromCy, toCy) - 64)
+  const turn = options.flip ? " rotateY(180deg)" : ""
+  const half = options.flip ? " rotateY(90deg)" : ""
   const anim = ghost.animate(
     [
-      { transform: `translate(${from.left}px, ${from.top}px) scale(${sx}, ${sy})` },
-      { transform: `translate(${arcX}px, ${arcY}px) scale(${(sx + 1) / 2}, ${(sy + 1) / 2})`, offset: 0.42 },
-      { transform: `translate(${to.left}px, ${to.top}px) scale(1.05, 1.05)`, offset: 0.84 },
-      { transform: `translate(${to.left}px, ${to.top}px) scale(1, 1)` },
+      { ...at(fromCx, fromCy), transform: `scale(${sx}, ${sy})${turn}` },
+      { ...arc, transform: `scale(${(sx + 1) / 2}, ${(sy + 1) / 2})${half}`, offset: 0.46 },
+      { ...at(toCx, toCy), transform: "scale(1.04, 1.04) rotateY(0deg)", offset: 0.82 },
+      { ...at(toCx, toCy), transform: "scale(1, 1) rotateY(0deg)" },
     ],
-    { duration: 560, easing: EASE },
+    { duration: options.flip ? 680 : 560, delay: options.delay ?? 0, easing: EASE, fill: "both" },
   )
   const done = () => {
-    ghost.remove()
+    stage.remove()
     node.style.opacity = ""
   }
   anim.onfinish = done
