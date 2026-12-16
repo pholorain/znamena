@@ -82,7 +82,7 @@ export function CardFace({
       onFocus={onInspect}
     >
       <img src={portraits[card.mark].src} alt="" className="card-art" draggable={false} />
-      <span className="card-gem" style={{ borderColor: color }}>
+      <span key={shown} className="card-gem" style={{ borderColor: color }}>
         <span>{shown === 0 ? "·" : shown}</span>
       </span>
       {power !== undefined && power !== card.power ? <span className="card-was">{card.power}</span> : null}

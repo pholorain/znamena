@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { useCardMotions } from "@/components/game/motion"
 import { CardBack, CardFace } from "@/components/game/card-face"
 import { Sprite } from "@/components/game/sprites"
 import { Button } from "@/components/ui/button"
@@ -164,6 +165,8 @@ function Table({
   const [look, setLook] = useState<string | null>(null)
   const [lens, setLens] = useState<string | null>(null)
   const [pile, setPile] = useState(false)
+  const tableRef = useRef<HTMLElement>(null)
+  useCardMotions(tableRef, layoutKey(match))
 
   useEffect(() => {
     if (match.phase !== "play" || match.turn !== "opponent") return
@@ -173,7 +176,7 @@ function Table({
         if (!current || current.seq !== seq || current.turn !== "opponent" || current.phase !== "play") return current
         return takeAiTurn(current)
       })
-    }, 700)
+    }, 880)
     return () => window.clearTimeout(timer)
   }, [match, setMatch])
 
@@ -191,7 +194,7 @@ function Table({
   const looked = look ? defOf(look) : null
 
   return (
-    <main className="table-shell felt relative mx-auto flex min-h-dvh max-w-[1240px] flex-col gap-2 px-2 py-2 sm:px-4" data-testid="board">
+    <main ref={tableRef} className="table-shell felt relative mx-auto flex min-h-dvh max-w-[1240px] flex-col gap-2 px-2 py-2 sm:px-4" data-testid="board">
       <header className="table-head flex flex-wrap items-center justify-between gap-3">
         <SideTitle name={foe.name} leader={leaderById(match.opponent.leaderId).name} lives={match.opponent.lives} color={foe.color} passed={match.phase === "play" && match.opponent.passed} />
         <div className="round-meta text-center">
@@ -203,7 +206,7 @@ function Table({
         <SideTitle name={you.name} leader={leader.name} lives={match.player.lives} color={you.color} passed={match.phase === "play" && match.player.passed} align="end" />
       </header>
 
-      <div className="foe-hand flex items-center gap-2">
+      <div className={cn("foe-hand flex items-center gap-2", match.turn === "opponent" && match.phase === "play" && "is-thinking")}>
         <div className="backs flex gap-1" aria-label={`Карт у соперника: ${match.opponent.hand.length}`}>
           {Array.from({ length: Math.min(match.opponent.hand.length, 12) }, (_, index) => (
             <CardBack key={index} factionColor={foe.color} />
@@ -217,12 +220,14 @@ function Table({
           <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={setLook} onHold={setLens} onAct={act} />
         ))}
         <section className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-1 py-2">
-          <p className={cn("score-num text-right", theirs > yours && "is-ahead")}>{theirs}</p>
+          <ScoreNum value={theirs} ahead={theirs > yours} align="end" />
           <div className="flex flex-col items-center gap-1 text-center">
             <WeatherPills state={match} />
-            <p className="score-log max-w-48 text-xs text-[var(--ivory-dim)]">{match.log[0]}</p>
+            <p key={match.log[0]} className="score-log max-w-48 text-xs text-[var(--ivory-dim)]">
+              {match.log[0]}
+            </p>
           </div>
-          <p className={cn("score-num", yours > theirs && "is-ahead")}>{yours}</p>
+          <ScoreNum value={yours} ahead={yours > theirs} />
         </section>
         {ROWS.map((row) => (
           <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={setLook} onHold={setLens} onAct={act} />
@@ -251,19 +256,20 @@ function Table({
 
       <div className="hand-row">
         {match.player.hand.map((card) => (
-          <CardFace
-            key={card.instanceId}
-            defId={card.defId}
-            size="hand"
-            lifted={match.mulligan.includes(card.instanceId)}
-            testId={`hand-${card.instanceId}`}
-            onInspect={() => setLook(card.defId)}
-            onHold={() => setLens(card.defId)}
-            onClick={() => {
-              if (match.phase === "mulligan") act({ type: "toggle-mulligan", instanceId: card.instanceId })
-              else if (yourTurn) act({ type: "play", instanceId: card.instanceId })
-            }}
-          />
+          <span key={card.instanceId} className="card-slot" data-card={card.instanceId} data-where="hand" data-owner="player">
+            <CardFace
+              defId={card.defId}
+              size="hand"
+              lifted={match.mulligan.includes(card.instanceId)}
+              testId={`hand-${card.instanceId}`}
+              onInspect={() => setLook(card.defId)}
+              onHold={() => setLens(card.defId)}
+              onClick={() => {
+                if (match.phase === "mulligan") act({ type: "toggle-mulligan", instanceId: card.instanceId })
+                else if (yourTurn) act({ type: "play", instanceId: card.instanceId })
+              }}
+            />
+          </span>
         ))}
         {match.player.hand.length === 0 ? <p className="row-empty self-center">В руке пусто.</p> : null}
       </div>
@@ -331,13 +337,50 @@ function SideTitle({
 }
 
 function Lives({ lives, color }: { lives: number; color: string }) {
+  const prev = useRef(lives)
+  const [hit, setHit] = useState(false)
+  useEffect(() => {
+    if (lives < prev.current) {
+      setHit(true)
+      const timer = window.setTimeout(() => setHit(false), 480)
+      prev.current = lives
+      return () => window.clearTimeout(timer)
+    }
+    prev.current = lives
+  }, [lives])
   return (
-    <span className="lives" aria-label={`Знамени: ${lives}`}>
+    <span className={cn("lives", hit && "is-hit")} aria-label={`Знамени: ${lives}`}>
       {[0, 1].map((index) => (
         <i key={index} style={index < lives ? { background: color } : undefined} />
       ))}
     </span>
   )
+}
+
+function RowPower({ value }: { value: number }) {
+  const prev = useRef(value)
+  const [bump, setBump] = useState(false)
+  useEffect(() => {
+    if (prev.current === value) return
+    setBump(true)
+    prev.current = value
+    const timer = window.setTimeout(() => setBump(false), 420)
+    return () => window.clearTimeout(timer)
+  }, [value])
+  return <p className={cn("row-power font-heading text-2xl leading-none", bump && "is-bump")}>{value}</p>
+}
+
+function ScoreNum({ value, ahead, align }: { value: number; ahead: boolean; align?: "end" }) {
+  const prev = useRef(value)
+  const [bump, setBump] = useState(false)
+  useEffect(() => {
+    if (prev.current === value) return
+    setBump(true)
+    prev.current = value
+    const timer = window.setTimeout(() => setBump(false), 460)
+    return () => window.clearTimeout(timer)
+  }, [value])
+  return <p className={cn("score-num", align === "end" && "text-right", ahead && "is-ahead", bump && "is-bump")}>{value}</p>
 }
 
 function WeatherPills({ state }: { state: GameState }) {
@@ -387,7 +430,7 @@ function BattleRow({
           <span className="row-long">{ROW_NAME[row]}</span>
           <span className="row-short">{row === "field" ? "Поле" : "Осада"}</span>
         </p>
-        <p className="row-power font-heading text-2xl leading-none">{rowPower(state, side, row)}</p>
+        <RowPower value={rowPower(state, side, row)} />
         {state.rows[side][row].horn ? <span className="row-horn text-[0.68rem] text-[var(--brass)]">рог</span> : null}
       </div>
       <div className="row-cards">
@@ -396,20 +439,21 @@ function BattleRow({
           const decoyHot =
             pending?.kind === "decoy" && side === "player" && card.owner === "player" && isReviveable(defOf(card.defId))
           return (
-            <CardFace
-              key={card.instanceId}
-              defId={card.defId}
-              power={cardPower(state, side, row, card)}
-              linger={Boolean(card.linger) || (state.phase === "round-end" && state.stayed?.card.instanceId === card.instanceId)}
-              hot={Boolean(decoyHot)}
-              onInspect={() => onInspect(card.defId)}
-              onHold={() => onHold(card.defId)}
-              onClick={
-                decoyHot
-                  ? () => onAct({ type: "pick-card", instanceId: card.instanceId })
-                  : undefined
-              }
-            />
+            <span key={card.instanceId} className="card-slot" data-card={card.instanceId} data-where="board" data-owner={side}>
+              <CardFace
+                defId={card.defId}
+                power={cardPower(state, side, row, card)}
+                linger={Boolean(card.linger) || (state.phase === "round-end" && state.stayed?.card.instanceId === card.instanceId)}
+                hot={Boolean(decoyHot)}
+                onInspect={() => onInspect(card.defId)}
+                onHold={() => onHold(card.defId)}
+                onClick={
+                  decoyHot
+                    ? () => onAct({ type: "pick-card", instanceId: card.instanceId })
+                    : undefined
+                }
+              />
+            </span>
           )
         })}
       </div>
@@ -441,16 +485,17 @@ function ChoiceBar({
   const showCancel = !(pending.kind === "agile" && pending.origin === "discard")
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto">
+    <div className="choice-bar flex items-center gap-2 overflow-x-auto">
       {options.map((card) => (
-        <CardFace
-          key={card.instanceId}
-          defId={card.defId}
-          hot
-          onInspect={() => onInspect(card.defId)}
-          onHold={() => onHold(card.defId)}
-          onClick={() => onAct({ type: "pick-card", instanceId: card.instanceId })}
-        />
+        <span key={card.instanceId} className="card-slot" data-card={card.instanceId} data-where="choice" data-owner="player">
+          <CardFace
+            defId={card.defId}
+            hot
+            onInspect={() => onInspect(card.defId)}
+            onHold={() => onHold(card.defId)}
+            onClick={() => onAct({ type: "pick-card", instanceId: card.instanceId })}
+          />
+        </span>
       ))}
       {weather.map((card) => (
         <CardFace
@@ -565,6 +610,11 @@ function resultCopy(state: GameState): { title: string; detail: string } {
     title: "Раунд за соперником",
     detail: state.player.faction === "forest" ? "Вы всё равно выберете, кто откроет следующий." : "Следующий раунд откроет соперник.",
   }
+}
+
+function layoutKey(state: GameState) {
+  const rowIds = (side: Side) => ROWS.map((row) => state.rows[side][row].cards.map((card) => card.instanceId).join(",")).join(";")
+  return [state.seq, state.phase, state.player.hand.map((card) => card.instanceId).join(","), rowIds("player"), rowIds("opponent")].join("|")
 }
 
 function statusLine(state: GameState): string {
