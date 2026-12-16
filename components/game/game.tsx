@@ -217,42 +217,45 @@ function Table({
 
   return (
     <main ref={tableRef} className="table-shell felt relative flex flex-col" data-testid="board">
-      <header className="table-head flex flex-wrap items-center justify-between gap-3">
-        <SideTitle name={foe.name} leader={leaderById(match.opponent.leaderId).name} lives={match.opponent.lives} color={foe.color} passed={match.phase === "play" && match.opponent.passed} />
-        <div className="round-meta text-center">
-          <p className="text-xs tracking-[0.22em] text-[var(--brass)] uppercase">Раунд {match.round}</p>
-          <p className="text-sm text-[var(--ivory-dim)]">
-            Колода {match.player.deck.length} · у соперника {match.opponent.deck.length}
-          </p>
-        </div>
-        <SideTitle name={you.name} leader={leader.name} lives={match.player.lives} color={you.color} passed={match.phase === "play" && match.player.passed} align="end" />
-      </header>
-
-      <div className={cn("foe-hand flex items-center gap-2", match.turn === "opponent" && match.phase === "play" && "is-thinking")}>
-        <div className="backs flex gap-1" aria-label={`Карт у соперника: ${match.opponent.hand.length}`}>
-          {Array.from({ length: Math.min(match.opponent.hand.length, 12) }, (_, index) => (
-            <CardBack key={index} factionColor={foe.color} />
-          ))}
-        </div>
-        <span className="foe-count">{match.opponent.hand.length}</span>
-      </div>
-
       <div className="board-scroll relative">
-        <div className="arena">
-          <div className="arena-half is-far">
-            {ENEMY_ROWS.map((row) => (
-              <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
+        <div className={cn("foe-hand", match.turn === "opponent" && match.phase === "play" && "is-thinking")}>
+          <div className="backs" aria-label={`Карт у соперника: ${match.opponent.hand.length}`}>
+            {Array.from({ length: Math.min(match.opponent.hand.length, 10) }, (_, index) => (
+              <CardBack key={index} factionColor={foe.color} />
             ))}
           </div>
-          <aside className="tally">
-            <ScoreNum value={theirs} ahead={theirs > yours} />
+          <span className="foe-count">{match.opponent.hand.length}</span>
+        </div>
+        <div className="arena">
+          <aside className="rail">
+            <p className="rail-round">Раунд {match.round}</p>
+            <div className="rail-side">
+              <p className="rail-name" style={{ color: foe.color }}>{STAGE_SHORT[match.opponent.faction]}</p>
+              <p className="rail-leader">{leaderById(match.opponent.leaderId).name}</p>
+              <Lives lives={match.opponent.lives} color={foe.color} />
+              {match.phase === "play" && match.opponent.passed ? <span className="pass-seal">пас</span> : null}
+              <p className={cn("rail-score", theirs > yours && "is-ahead")}>{theirs}</p>
+            </div>
             <WeatherPills state={match} />
-            <ScoreNum value={yours} ahead={yours > theirs} />
+            <div className="rail-side is-near">
+              <p className={cn("rail-score", yours > theirs && "is-ahead")}>{yours}</p>
+              <Lives lives={match.player.lives} color={you.color} />
+              {match.phase === "play" && match.player.passed ? <span className="pass-seal">пас</span> : null}
+              <p className="rail-name" style={{ color: you.color }}>{STAGE_SHORT[match.player.faction]}</p>
+              <p className="rail-leader">{leader.name}</p>
+            </div>
           </aside>
-          <div className="arena-half is-near">
-            {ROWS.map((row) => (
-              <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
-            ))}
+          <div className="planks">
+            <div className="arena-half is-far">
+              {ENEMY_ROWS.map((row) => (
+                <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
+              ))}
+            </div>
+            <div className="arena-half is-near">
+              {ROWS.map((row) => (
+                <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
+              ))}
+            </div>
           </div>
         </div>
         <p key={match.log[0]} className="score-log arena-log">
