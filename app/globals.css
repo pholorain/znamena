@@ -116,6 +116,10 @@
   min-height: 100dvh;
 }
 
+.row-short {
+  display: none;
+}
+
 .wordmark {
   font-family: var(--font-display), Georgia, serif;
   font-weight: 600;
@@ -434,5 +438,197 @@
 @media (prefers-reduced-motion: reduce) {
   .card-face {
     transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .menu-shell {
+    gap: 1rem;
+    padding: 0.85rem 0.75rem 0.4rem;
+  }
+
+  .menu-shell .wordmark {
+    font-size: 3.15rem;
+  }
+
+  .menu-shell > header p {
+    font-size: 1rem;
+  }
+
+  .menu-start {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-inline: -0.75rem;
+    padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(16, 22, 20, 0), #101614 32%);
+  }
+
+  .table-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    gap: 0.28rem;
+    padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
+  }
+
+  .table-head {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+
+  .side-title {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .side-title .font-heading {
+    font-size: 0.95rem;
+  }
+
+  .leader-line,
+  .round-meta p:last-child,
+  .foe-hand .backs {
+    display: none;
+  }
+
+  .round-meta {
+    flex: none;
+  }
+
+  .round-meta p {
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+  }
+
+  .foe-hand {
+    justify-content: flex-end;
+  }
+
+  .board-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .board-overlay {
+    position: fixed;
+    z-index: 30;
+  }
+
+  .row-plate {
+    grid-template-columns: 4.6rem minmax(0, 1fr);
+    min-height: 4.4rem;
+    gap: 0.28rem;
+    padding: 0.16rem 0.28rem;
+  }
+
+  .row-long {
+    display: none;
+  }
+
+  .row-short {
+    display: inline;
+  }
+
+  .row-label {
+    font-size: 0.72rem;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+  }
+
+  .row-power {
+    font-size: 1.25rem;
+  }
+
+  .row-cards {
+    min-height: 4.15rem;
+    gap: 0.28rem;
+  }
+
+  .card-board {
+    width: 3rem;
+    height: 4.15rem;
+  }
+
+  .card-board .card-mark {
+    height: 34%;
+    margin-top: 0.42rem;
+  }
+
+  .card-board .card-name {
+    font-size: 0.55rem;
+    padding-inline: 0.12rem;
+  }
+
+  .card-board .card-power {
+    top: 0.16rem;
+    left: 0.16rem;
+    font-size: 0.78rem;
+  }
+
+  .card-board .card-tag,
+  .card-board .card-linger {
+    display: none;
+  }
+
+  .score-num {
+    font-size: 1.65rem;
+  }
+
+  .score-log {
+    max-width: 8.5rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+  }
+
+  .look-line {
+    min-height: 0;
+    max-height: 3.2rem;
+    overflow: hidden;
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+
+  .hand-row {
+    flex: none;
+    gap: 0.35rem;
+    padding: 0.45rem 0.05rem 0.15rem;
+  }
+
+  .card-hand {
+    width: 4.05rem;
+    height: 5.75rem;
+  }
+
+  .card-face.is-lifted {
+    transform: translateY(-6px);
+  }
+
+  .table-foot {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    overflow: visible;
+    padding-top: 0;
+    padding-bottom: 0.1rem;
+  }
+
+  .table-foot .text-button {
+    margin-left: 0;
+    white-space: nowrap;
+  }
+
+  .table-foot .war-button {
+    height: 2.45rem;
+    flex: none;
+  }
+
+  .banner-panel .wordmark {
+    font-size: 2.3rem;
   }
 }

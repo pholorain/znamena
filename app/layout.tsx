@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import "./globals.css";
 
@@ -16,6 +16,12 @@ const sans = Manrope({
 export const metadata: Metadata = {
   title: "Знамёна",
   description: "Карточная дуэль на три ряда. Два знамени, три раунда, одна победа.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

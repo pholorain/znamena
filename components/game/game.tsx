@@ -94,7 +94,7 @@ function Menu({
   onStart: () => void
 }) {
   return (
-    <main className="felt mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 sm:py-12">
+    <main className="menu-shell felt mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 sm:py-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs tracking-[0.28em] text-[var(--brass)] uppercase">Дуэль на три ряда</p>
@@ -137,7 +137,7 @@ function Menu({
           )
         })}
       </div>
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="menu-start flex flex-wrap items-center gap-4">
         <Button className="war-button" data-testid="start-match" onClick={onStart}>
           К бою
         </Button>
@@ -189,10 +189,10 @@ function Table({
   const looked = look ? defOf(look) : null
 
   return (
-    <main className="felt relative mx-auto flex min-h-dvh max-w-[1240px] flex-col gap-2 px-2 py-2 sm:px-4" data-testid="board">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <main className="table-shell felt relative mx-auto flex min-h-dvh max-w-[1240px] flex-col gap-2 px-2 py-2 sm:px-4" data-testid="board">
+      <header className="table-head flex flex-wrap items-center justify-between gap-3">
         <SideTitle name={foe.name} leader={leaderById(match.opponent.leaderId).name} lives={match.opponent.lives} color={foe.color} passed={match.phase === "play" && match.opponent.passed} />
-        <div className="text-center">
+        <div className="round-meta text-center">
           <p className="text-xs tracking-[0.22em] text-[var(--brass)] uppercase">Раунд {match.round}</p>
           <p className="text-sm text-[var(--ivory-dim)]">
             Колода {match.player.deck.length} · у соперника {match.opponent.deck.length}
@@ -201,7 +201,7 @@ function Table({
         <SideTitle name={you.name} leader={leader.name} lives={match.player.lives} color={you.color} passed={match.phase === "play" && match.player.passed} align="end" />
       </header>
 
-      <div className="flex items-center gap-2">
+      <div className="foe-hand flex items-center gap-2">
         <div className="backs flex gap-1" aria-label={`Карт у соперника: ${match.opponent.hand.length}`}>
           {Array.from({ length: Math.min(match.opponent.hand.length, 12) }, (_, index) => (
             <CardBack key={index} factionColor={foe.color} />
@@ -210,7 +210,7 @@ function Table({
         <span className="text-sm text-[var(--ivory-dim)]">{match.opponent.hand.length} в руке</span>
       </div>
 
-      <div className="relative flex flex-col gap-1">
+      <div className="board-scroll relative flex flex-col gap-1">
         {ENEMY_ROWS.map((row) => (
           <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={setLook} onAct={act} />
         ))}
@@ -218,7 +218,7 @@ function Table({
           <p className={cn("score-num text-right", theirs > yours && "is-ahead")}>{theirs}</p>
           <div className="flex flex-col items-center gap-1 text-center">
             <WeatherPills state={match} />
-            <p className="max-w-48 text-xs text-[var(--ivory-dim)]">{match.log[0]}</p>
+            <p className="score-log max-w-48 text-xs text-[var(--ivory-dim)]">{match.log[0]}</p>
           </div>
           <p className={cn("score-num", yours > theirs && "is-ahead")}>{yours}</p>
         </section>
@@ -265,7 +265,7 @@ function Table({
         {match.player.hand.length === 0 ? <p className="row-empty self-center">В руке пусто.</p> : null}
       </div>
 
-      <footer className="flex flex-wrap items-center gap-2 pt-1 pb-8">
+      <footer className="table-foot flex flex-wrap items-center gap-2 pt-1 pb-8">
         {match.phase === "mulligan" ? (
           <Button className="war-button" data-testid="confirm-mulligan" onClick={() => act({ type: "confirm-mulligan" })}>
             В бой
@@ -313,11 +313,11 @@ function SideTitle({
   align?: "start" | "end"
 }) {
   return (
-    <div className={cn("min-w-40", align === "end" && "text-right")}>
+    <div className={cn("side-title min-w-40", align === "end" && "text-right")}>
       <p className="font-heading text-xl leading-none" style={{ color }}>
         {name}
       </p>
-      <p className="mt-1 text-xs text-[var(--ivory-dim)]">{leader}</p>
+      <p className="leader-line mt-1 text-xs text-[var(--ivory-dim)]">{leader}</p>
       <div className={cn("mt-1 flex items-center gap-2", align === "end" && "justify-end")}>
         <Lives lives={lives} color={color} />
         {passed ? <span className="pass-seal">пас</span> : null}
@@ -376,10 +376,13 @@ function BattleRow({
         if (hot) onAct({ type: "pick-row", row })
       }}
     >
-      <div>
-        <p className="text-[0.68rem] tracking-wide text-[var(--ivory-dim)] uppercase">{ROW_NAME[row]}</p>
-        <p className="font-heading text-2xl leading-none">{rowPower(state, side, row)}</p>
-        {state.rows[side][row].horn ? <span className="text-[0.68rem] text-[var(--brass)]">рог</span> : null}
+      <div className="row-meta">
+        <p className="row-label text-[0.68rem] tracking-wide text-[var(--ivory-dim)] uppercase">
+          <span className="row-long">{ROW_NAME[row]}</span>
+          <span className="row-short">{row === "melee" ? "Ближний" : row === "ranged" ? "Дальний" : "Осада"}</span>
+        </p>
+        <p className="row-power font-heading text-2xl leading-none">{rowPower(state, side, row)}</p>
+        {state.rows[side][row].horn ? <span className="row-horn text-[0.68rem] text-[var(--brass)]">рог</span> : null}
       </div>
       <div className="row-cards">
         {cards.length === 0 ? <span className="row-empty">пусто</span> : null}
@@ -477,7 +480,7 @@ function RoundBanner({
 }) {
   if (state.phase === "choose-starter") {
     return (
-      <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/45 p-4">
+      <div className="board-overlay absolute inset-0 z-10 flex items-center justify-center bg-black/45 p-4">
         <div className="banner-panel">
           <p className="wordmark text-4xl">Кто открывает раунд?</p>
           <p className="mt-2 text-sm text-[var(--ivory-dim)]">Лесной Союз ходит первым только если сам так решил. Вторым обычно спокойнее.</p>
@@ -498,7 +501,7 @@ function RoundBanner({
   const last = state.recap[state.recap.length - 1]
   const copy = resultCopy(state)
   return (
-    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/45 p-4">
+    <div className="board-overlay absolute inset-0 z-10 flex items-center justify-center bg-black/45 p-4">
       <div className="banner-panel">
         <p className="wordmark text-5xl">{copy.title}</p>
         {last ? (
