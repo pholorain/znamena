@@ -234,7 +234,7 @@ function Table({
             <CardBack key={index} factionColor={foe.color} />
           ))}
         </div>
-        <span className="text-sm text-[var(--ivory-dim)]">{match.opponent.hand.length} в руке</span>
+        <span className="foe-count">{match.opponent.hand.length}</span>
       </div>
 
       <div className="board-scroll relative">
@@ -431,9 +431,9 @@ function ScoreNum({ value, ahead, align }: { value: number; ahead: boolean; alig
 
 function WeatherPills({ state }: { state: GameState }) {
   const active = ROWS.filter((row) => state.weather[row])
-  if (!active.length) return <span className="text-xs text-[var(--ivory-dim)]">небо чистое</span>
+  if (!active.length) return null
   return (
-    <span className="text-xs text-[var(--ivory)]">
+    <span className="weather-note">
       {active.map((row) => (row === "field" ? "стужа" : "ливень")).join(" · ")}
     </span>
   )
