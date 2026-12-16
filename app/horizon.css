@@ -1227,7 +1227,7 @@ body::before {
 
 .yard .foe-hand {
   position: absolute;
-  top: 0.15rem;
+  top: 1.35rem;
   left: 50%;
   right: auto;
   z-index: 4;
@@ -1243,6 +1243,7 @@ body::before {
   align-items: flex-end;
   justify-content: center;
   height: 4.8rem;
+  transform: scale(-1);
 }
 
 .yard .foe-fan {
@@ -1256,6 +1257,55 @@ body::before {
   width: 2.55rem;
   height: 3.5rem;
   margin-right: 0;
+}
+
+.pass-flash {
+  position: absolute;
+  top: 5.6rem;
+  left: 50%;
+  z-index: 12;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.pass-flash-card {
+  min-width: 16rem;
+  padding: 0.85rem 1.8rem 0.7rem;
+  border: 2px solid #e8c56a;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 0%, rgba(232, 197, 106, 0.72), rgba(18, 12, 7, 0.96) 64%);
+  box-shadow: 0 0 42px rgba(232, 197, 106, 0.72), 0 16px 28px rgba(0, 0, 0, 0.55);
+  text-align: center;
+  animation: pass-call 2.4s ease forwards;
+}
+
+.pass-flash-word {
+  margin: 0;
+  color: #fff4d2;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 3.5rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 0.85;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(255, 220, 140, 0.95), 0 3px 0 #2a1c0c;
+}
+
+.pass-flash-who {
+  display: block;
+  margin-top: 0.25rem;
+  color: #f0d48a;
+  font-size: 1rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@keyframes pass-call {
+  0% { opacity: 0; transform: scale(0.86); filter: brightness(2.4); }
+  8% { opacity: 1; transform: scale(1.04); filter: brightness(1.55); }
+  18% { opacity: 1; transform: scale(1); filter: brightness(1.1); }
+  74% { opacity: 1; transform: scale(1); filter: none; }
+  100% { opacity: 0; transform: scale(1.02); }
 }
 
 .yard > .seat-pass {

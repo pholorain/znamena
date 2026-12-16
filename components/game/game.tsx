@@ -165,6 +165,8 @@ function Table({
     setLens(null)
   }
   const [pile, setPile] = useState(false)
+  const [foePass, setFoePass] = useState<string | null>(null)
+  const logHead = useRef<string | null>(null)
   const tableRef = useRef<HTMLElement>(null)
   const handRef = useRef<HTMLDivElement>(null)
   useCardMotions(tableRef, layoutKey(match))
@@ -188,6 +190,24 @@ function Table({
     observer.observe(row)
     return () => observer.disconnect()
   }, [match.player.hand.length])
+
+  useEffect(() => {
+    const head = match.log[0] ?? null
+    if (logHead.current === null) {
+      logHead.current = head
+      return
+    }
+    if (head === logHead.current) return
+    const previous = logHead.current
+    const cut = previous ? match.log.indexOf(previous) : -1
+    const added = cut === -1 ? match.log : match.log.slice(0, cut)
+    logHead.current = head
+    const line = added.find((entry) => entry.includes("пасует") && !entry.startsWith("Вы"))
+    if (!line) return
+    setFoePass(line.replace(/\s*пасует\.?$/, ""))
+    const timer = window.setTimeout(() => setFoePass(null), 2400)
+    return () => window.clearTimeout(timer)
+  }, [match.log])
 
   useEffect(() => {
     if (match.phase !== "play" || match.turn !== "opponent") return
@@ -241,6 +261,14 @@ function Table({
         </div>
         <span className="foe-count">{match.opponent.hand.length}</span>
       </div>
+      {foePass ? (
+        <div className="pass-flash" role="status" data-testid="foe-pass">
+          <div className="pass-flash-card">
+            <p className="pass-flash-word">Пас</p>
+            <span className="pass-flash-who">{foePass}</span>
+          </div>
+        </div>
+      ) : null}
       <div className="board-scroll">
         <div className="yard-rows">
           <div className="arena-half is-far">
