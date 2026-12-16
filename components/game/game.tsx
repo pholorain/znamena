@@ -178,7 +178,8 @@ function Table({
       const styles = getComputedStyle(row)
       const pad = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight)
       const available = row.clientWidth - pad
-      const step = count <= 1 ? cardW : Math.max(12, (available - cardW) / (count - 1))
+      const fitted = count <= 1 ? cardW : (available - cardW) / (count - 1)
+      const step = Math.min(cardW * 0.82, Math.max(12, fitted))
       row.style.setProperty("--step", `${step}px`)
       row.style.setProperty("--card-w", `${cardW}px`)
     }
