@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useCardMotions } from "@/components/game/motion"
 import { CardBack, CardFace } from "@/components/game/card-face"
 import { Sprite } from "@/components/game/sprites"
@@ -166,7 +166,27 @@ function Table({
   const [lens, setLens] = useState<string | null>(null)
   const [pile, setPile] = useState(false)
   const tableRef = useRef<HTMLElement>(null)
+  const handRef = useRef<HTMLDivElement>(null)
   useCardMotions(tableRef, layoutKey(match))
+  useLayoutEffect(() => {
+    const row = handRef.current
+    if (!row) return
+    const fit = () => {
+      const card = row.querySelector<HTMLElement>(".card-hand")
+      const count = row.querySelectorAll(".fan").length
+      const cardW = card?.offsetWidth ?? 0
+      const styles = getComputedStyle(row)
+      const pad = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight)
+      const available = row.clientWidth - pad
+      const step = count <= 1 ? cardW : Math.max(12, (available - cardW) / (count - 1))
+      row.style.setProperty("--step", `${step}px`)
+      row.style.setProperty("--card-w", `${cardW}px`)
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [match.player.hand.length])
 
   useEffect(() => {
     if (match.phase !== "play" || match.turn !== "opponent") return
@@ -281,11 +301,11 @@ function Table({
       </p>
 
       <div className="hand-bay">
-      <div className="hand-scroll">
-      <div className="hand-row">
+      <div className="hand-row" ref={handRef}>
         {match.player.hand.map((card, index) => {
-          const shift = index - (match.player.hand.length - 1) / 2
-          const spread = 1.05
+          const count = match.player.hand.length
+          const shift = index - (count - 1) / 2
+          const spread = Math.min(1.05, 6.5 / Math.max(count - 1, 1))
           return (
           <span key={card.instanceId} className="fan" style={{ ["--i" as string]: index, ["--rot" as string]: `${shift * spread}deg` }}>
           <span className="card-slot" data-card={card.instanceId} data-where="hand" data-owner="player">
@@ -306,7 +326,6 @@ function Table({
           )
         })}
         {match.player.hand.length === 0 ? <p className="row-empty self-center">В руке пусто.</p> : null}
-      </div>
       </div>
       <div className="draw-deck" aria-label={`В колоде ${match.player.deck.length}`}>
         {match.player.deck.length > 0 ? (
