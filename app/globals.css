@@ -365,7 +365,7 @@
 }
 
 .card-hand .card-art {
-  object-position: 34% 16%;
+  object-position: center 42%;
 }
 
 .card-board {
@@ -379,7 +379,7 @@
   width: calc(100% - 6px);
   height: calc(100% - 6px);
   object-fit: cover;
-  object-position: center 12%;
+  object-position: center 42%;
   pointer-events: none;
 }
 

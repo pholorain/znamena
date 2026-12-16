@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef } from "react"
-import { portraits } from "@/components/game/portraits"
+import { portraitFor } from "@/components/game/portraits"
 import { PowerGem } from "@/components/game/power-gems"
 import { Shield } from "@/components/game/sprites"
 import { defOf, isUnit, tags } from "@/lib/catalog"
@@ -82,7 +82,7 @@ export function CardFace({
       onMouseEnter={onInspect}
       onFocus={onInspect}
     >
-      <img src={portraits[card.mark].src} alt="" className="card-art" draggable={false} />
+      <img src={portraitFor(card.faction, card.mark).src} alt="" className="card-art" draggable={false} />
       <PowerGem key={shown} value={shown} faction={card.faction} />
       {power !== undefined && power !== card.power ? <span className="card-was">{card.power}</span> : null}
       {linger ? <span className="card-linger">остался</span> : null}
