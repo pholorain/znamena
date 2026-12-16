@@ -31,7 +31,6 @@ import {
   cardPower,
   createMatch,
   leaderAvailable,
-  mulliganLimit,
   musterChoices,
   reviveOptions,
   rowPower,
@@ -231,7 +230,7 @@ function Table({
       <div className={cn("foe-hand", match.turn === "opponent" && match.phase === "play" && "is-thinking")}>
         <div className="backs" aria-label={`Карт у соперника: ${match.opponent.hand.length}`}>
           {Array.from({ length: Math.min(match.opponent.hand.length, 10) }, (_, index) => (
-            <CardBack key={index} factionColor={foe.color} />
+            <CardBack key={index} factionColor="#c6a15a" />
           ))}
         </div>
         <span className="foe-count">{match.opponent.hand.length}</span>
@@ -300,16 +299,12 @@ function Table({
           </button>
         ) : null}
       </footer>
-      <p className="look-line">
-        {looked ? (
-          <>
-            <span className="text-[var(--ivory)]">{looked.name}. </span>
-            {looked.flavor} {describe(looked)}
-          </>
-        ) : (
-          statusLine(match)
-        )}
-      </p>
+      {looked ? (
+        <p className="look-line">
+          <span className="text-[var(--ivory)]">{looked.name}. </span>
+          {looked.flavor} {describe(looked)}
+        </p>
+      ) : null}
 
       <div className="hand-bay">
       <div className="hand-row" ref={handRef}>
@@ -702,26 +697,6 @@ function resultCopy(state: GameState): { title: string; detail: string } {
 function layoutKey(state: GameState) {
   const rowIds = (side: Side) => ROWS.map((row) => state.rows[side][row].cards.map((card) => card.instanceId).join(",")).join(";")
   return [state.seq, state.phase, state.player.hand.map((card) => card.instanceId).join(","), rowIds("player"), rowIds("opponent")].join("|")
-}
-
-function statusLine(state: GameState): string {
-  if (state.phase === "mulligan") {
-    const limit = mulliganLimit(state.player.leaderId)
-    return `Смените до ${limit} карт и нажмите «В бой». Выбрано ${state.mulligan.length}.`
-  }
-  if (state.phase === "choose-starter") return "Выберите, кто ходит первым."
-  if (state.turn === "opponent" && state.phase === "play") return "Соперник думает."
-  const pending = state.pending
-  if (pending?.kind === "agile") return "Ловкая карта встаёт на общее поле."
-  if (pending?.kind === "horn" || pending?.kind === "leader-horn") return "Нажмите на свой ряд, который нужно удвоить."
-  if (pending?.kind === "decoy") return "Нажмите на своего бойца, чтобы вернуть его в руку."
-  if (pending?.kind === "medic" || pending?.kind === "leader-revive") return "Кого вернуть из сброса?"
-  if (pending?.kind === "leader-weather") return "Какую погоду разыграть?"
-  if (pending?.kind === "leader-muster") return "Какую стаю вызвать из колоды?"
-  if (pending?.kind === "leader-edict") return "Кого забрать из сброса соперника?"
-  if (state.phase === "play" && state.player.hand.length === 0) return "В руке пусто. Остаётся пас или умение командира."
-  if (state.phase === "play") return "Ваш ход. Карта или пас: пас сохраняет то, что ещё в руке."
-  return state.log[0] ?? ""
 }
 
 function CardLens({ defId, onClose }: { defId: string; onClose: () => void }) {
