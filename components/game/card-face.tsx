@@ -2,8 +2,9 @@
 
 import { useRef } from "react"
 import { portraits } from "@/components/game/portraits"
+import { PowerGem } from "@/components/game/power-gems"
 import { Shield } from "@/components/game/sprites"
-import { FACTIONS, defOf, isUnit, tags } from "@/lib/catalog"
+import { defOf, isUnit, tags } from "@/lib/catalog"
 import { cn } from "@/lib/utils"
 
 export function CardFace({
@@ -32,7 +33,6 @@ export function CardFace({
   const card = defOf(defId)
   const shown = power ?? card.power
   const special = !isUnit(card)
-  const color = card.faction === "neutral" ? "#c8b48a" : FACTIONS[card.faction].color
   const label = tags(card)[0]
   const held = useRef(false)
   const timer = useRef<number | null>(null)
@@ -49,6 +49,7 @@ export function CardFace({
       data-testid={testId}
       className={cn(
         "card-face",
+        `is-${card.faction}`,
         size === "hand" ? "card-hand" : size === "focus" ? "card-focus" : "card-board",
         card.hero && "is-hero",
         special && "is-special",
@@ -82,9 +83,7 @@ export function CardFace({
       onFocus={onInspect}
     >
       <img src={portraits[card.mark].src} alt="" className="card-art" draggable={false} />
-      <span key={shown} className="card-gem" style={{ borderColor: color }}>
-        <span>{shown === 0 ? "·" : shown}</span>
-      </span>
+      <PowerGem key={shown} value={shown} faction={card.faction} />
       {power !== undefined && power !== card.power ? <span className="card-was">{card.power}</span> : null}
       {linger ? <span className="card-linger">остался</span> : null}
       <span className="card-name">{card.name}</span>

@@ -291,18 +291,30 @@
   animation: gem-pop 320ms cubic-bezier(0.2, 1.15, 0.36, 1);
 }
 
-.card-face.is-hero {
-  border-color: #f0d48a;
-  box-shadow:
-    inset 0 0 0 1px #a07830,
-    inset 0 0 0 4px #2a1c0c,
-    0 0 0 1px #e8c87a,
-    3px 3px 0 #0e0c0a;
+.card-face.is-north {
+  border-color: #d5e4ee;
+  box-shadow: inset 0 0 0 1px #6e90a8, inset 0 0 0 4px #101820, 3px 3px 0 #0e0c0a;
 }
-
-.card-face.is-special {
-  border-color: #c4b49a;
+.card-face.is-crown {
+  border-color: #e07a82;
+  box-shadow: inset 0 0 0 1px #8a3038, inset 0 0 0 4px #1a1012, 3px 3px 0 #0e0c0a;
 }
+.card-face.is-forest {
+  border-color: #b7d0a4;
+  box-shadow: inset 0 0 0 1px #4f6a42, inset 0 0 0 4px #121810, 3px 3px 0 #0e0c0a;
+}
+.card-face.is-pack {
+  border-color: #f0c27a;
+  box-shadow: inset 0 0 0 1px #8a5a28, inset 0 0 0 4px #1a140e, 3px 3px 0 #0e0c0a;
+}
+.card-face.is-neutral {
+  border-color: #e4d2a4;
+  box-shadow: inset 0 0 0 1px #8a7040, inset 0 0 0 4px #16120c, 3px 3px 0 #0e0c0a;
+}
+.card-face.is-hero.is-north { border-color: #f4fbff; }
+.card-face.is-hero.is-crown { border-color: #ffd0d4; }
+.card-face.is-hero.is-forest { border-color: #e7ffd4; }
+.card-face.is-hero.is-pack { border-color: #ffe7bf; }
 
 .card-face.is-hot {
   outline: 2px solid var(--brass);
@@ -336,37 +348,43 @@
 
 .card-gem {
   position: absolute;
-  top: 0.28rem;
-  left: 0.28rem;
+  top: 0.12rem;
+  left: 0.12rem;
   z-index: 2;
-  display: grid;
-  width: 1.45rem;
-  height: 1.45rem;
-  place-items: center;
-  border: 2px solid #2a1c10;
-  background: linear-gradient(160deg, #f6e6b4, #c4923a 58%, #6d4a18);
-  box-shadow: 0 2px 0 #1a120c;
-  transform: rotate(45deg);
+  width: 1.85rem;
+  height: 1.85rem;
+  pointer-events: none;
 }
 
-.card-gem span {
-  transform: rotate(-45deg);
-  font-family: var(--font-display), Georgia, serif;
-  font-size: 0.95rem;
-  font-weight: 700;
-  line-height: 1;
-  color: #1a120c;
+.card-gem-plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.card-gem-num {
+  position: absolute;
+  inset: 31% 23% 29%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-gem-num img {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 0 rgba(20, 10, 6, 0.85));
 }
 
 .card-board .card-gem {
-  top: 0.12rem;
-  left: 0.12rem;
-  width: 1.05rem;
-  height: 1.05rem;
-}
-
-.card-board .card-gem span {
-  font-size: 0.68rem;
+  top: 0.02rem;
+  left: 0.02rem;
+  width: 1.35rem;
+  height: 1.35rem;
 }
 
 .card-was {
@@ -493,14 +511,10 @@
 }
 
 .card-focus .card-gem {
-  top: 0.45rem;
-  left: 0.45rem;
-  width: 2.35rem;
-  height: 2.35rem;
-}
-
-.card-focus .card-gem span {
-  font-size: 1.45rem;
+  top: 0.28rem;
+  left: 0.28rem;
+  width: 3.1rem;
+  height: 3.1rem;
 }
 
 .card-focus .card-tag {
@@ -638,16 +652,13 @@
 @media (hover: hover) and (pointer: fine) {
   .card-hand:hover {
     transform: translateY(-12px);
-    box-shadow:
-      inset 0 0 0 1px #6a4a22,
-      inset 0 0 0 4px #1c140e,
-      0 14px 24px rgba(0, 0, 0, 0.45);
+    filter: brightness(1.05);
   }
 }
 
 @keyframes gem-pop {
-  from { transform: rotate(45deg) scale(0.4); opacity: 0; }
-  to { transform: rotate(45deg) scale(1); opacity: 1; }
+  from { transform: scale(0.45); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
 
 @keyframes score-pop {
@@ -835,12 +846,8 @@
   }
 
   .card-board .card-gem {
-    width: 0.95rem;
-    height: 0.95rem;
-  }
-
-  .card-board .card-gem span {
-    font-size: 0.62rem;
+    width: 1.2rem;
+    height: 1.2rem;
   }
 
   .card-board .card-tag,
