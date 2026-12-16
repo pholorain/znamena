@@ -55,7 +55,7 @@ export function useCardMotions(root: RefObject<HTMLElement | null>, signature: s
           return
         }
         if (node.dataset.where === "board" && node.dataset.owner === "opponent" && pile) {
-          fly(node, pile, box, live.current)
+          fly(node, pile, box, live.current, { flip: true, delay: index * 70 })
           return
         }
         live.current.push(

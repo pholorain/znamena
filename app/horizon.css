@@ -1127,6 +1127,8 @@ body::before {
   flex-direction: row;
   overflow: visible;
   background: none;
+  perspective: 900px;
+  perspective-origin: 50% 42%;
 }
 
 .yard-rows {
@@ -1135,6 +1137,24 @@ body::before {
   flex: 1 1 auto;
   flex-direction: column;
   gap: 0.35rem;
+  transform: rotateX(52deg);
+  transform-origin: center 62%;
+  transform-style: preserve-3d;
+}
+
+.yard .arena-half,
+.yard .row-plate,
+.yard .row-cards,
+.yard .row-cards .card-slot {
+  transform-style: preserve-3d;
+}
+
+.yard .row-cards .card-slot {
+  filter: none;
+}
+
+.yard .arena-half.is-far .card-board {
+  transform: rotateZ(180deg);
 }
 
 .yard .arena-half {
@@ -1177,6 +1197,8 @@ body::before {
   flex: none;
   flex-direction: column;
   gap: 0.35rem;
+  transform: rotateX(52deg);
+  transform-origin: center 62%;
 }
 
 .yard-num {
@@ -1437,9 +1459,12 @@ body::before {
   display: none;
 }
 
-.yard .card-hand,
-.yard .card-board {
+.yard .card-hand {
   box-shadow: 0 12px 18px rgba(0, 0, 0, 0.5);
+}
+
+.yard .card-board {
+  box-shadow: 0 16px 10px rgba(0, 0, 0, 0.35);
 }
 
 .yard .draw-deck {
