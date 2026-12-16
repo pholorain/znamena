@@ -42,6 +42,23 @@ import { cn } from "@/lib/utils"
 
 const ENEMY_ROWS: RowId[] = ["siege", "field"]
 
+declare global {
+  interface Window {
+    __znamenaOnBack?: () => boolean
+  }
+}
+
+function useAndroidBack(handler: () => boolean) {
+  const handlerRef = useRef(handler)
+  handlerRef.current = handler
+  useEffect(() => {
+    window.__znamenaOnBack = () => handlerRef.current()
+    return () => {
+      delete window.__znamenaOnBack
+    }
+  }, [])
+}
+
 export function Game() {
   const [faction, setFaction] = useState<FactionId>("north")
   const [leaderId, setLeaderId] = useState("north-banner")
@@ -95,6 +112,12 @@ function Menu({
   onStart: () => void
 }) {
   const side = FACTIONS[faction]
+  const [rulesOpen, setRulesOpen] = useState(false)
+  useAndroidBack(() => {
+    if (!rulesOpen) return false
+    setRulesOpen(false)
+    return true
+  })
   return (
     <main className="stage">
       <img key={`${faction}-scene`} src={SCENE[faction].src} alt="" className="stage-scene" />
@@ -102,7 +125,7 @@ function Menu({
       <div className="stage-shade" />
       <header className="stage-nav">
         <span className="stage-brand">Знамёна</span>
-        <RulesDialog />
+        <RulesDialog open={rulesOpen} onOpenChange={setRulesOpen} />
       </header>
       <nav className="stage-list" aria-label="Знамя">
         {(Object.keys(FACTIONS) as FactionId[]).map((id) => (
@@ -156,6 +179,7 @@ function Table({
 }) {
   const [look, setLook] = useState<string | null>(null)
   const [lens, setLens] = useState<string | null>(null)
+  const [rulesOpen, setRulesOpen] = useState(false)
   const showCard = (id: string) => {
     setLook(id)
     setLens(id)
@@ -224,6 +248,31 @@ function Table({
   function act(action: Action) {
     setMatch((current) => (current ? applyAction(current, "player", action) : current))
   }
+
+  useAndroidBack(() => {
+    if (lens) {
+      hideCard()
+      return true
+    }
+    if (pile) {
+      setPile(false)
+      return true
+    }
+    if (rulesOpen) {
+      setRulesOpen(false)
+      return true
+    }
+    if (match.pending && match.turn === "player") {
+      act(match.pending.kind === "medic" ? { type: "skip" } : { type: "cancel" })
+      return true
+    }
+    if (match.phase === "round-end") {
+      act({ type: "continue" })
+      return true
+    }
+    onMenu()
+    return true
+  })
 
   const yours = sidePower(match, "player")
   const theirs = sidePower(match, "opponent")
@@ -326,7 +375,7 @@ function Table({
         <Button variant="outline" onClick={() => setPile(true)}>
           Сброс {match.player.discard.length}/{match.opponent.discard.length}
         </Button>
-        <RulesDialog />
+        <RulesDialog open={rulesOpen} onOpenChange={setRulesOpen} />
         {match.phase !== "match-end" ? (
           <button type="button" className="text-button ml-auto" onClick={() => act({ type: "resign" })}>
             Сдаться
@@ -758,9 +807,9 @@ function CardLens({ defId, onClose }: { defId: string; onClose: () => void }) {
   )
 }
 
-function RulesDialog() {
+function RulesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger className="text-button">Как играть</DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>

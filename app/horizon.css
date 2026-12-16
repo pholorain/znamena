@@ -3,13 +3,22 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
 }
 
 .play-frame {
+  box-sizing: border-box;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
   background: #120c09;
+  padding:
+    env(safe-area-inset-top)
+    env(safe-area-inset-right)
+    env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }
 
 body {
@@ -1644,4 +1653,72 @@ body::before {
   .yard .look-line {
     display: none;
   }
+}
+
+@media (pointer: coarse) {
+  html.android-app .stage-list button,
+  .stage-list button,
+  html.android-app .stage .leader-pick,
+  .stage .leader-pick,
+  html.android-app .seat-pass,
+  .seat-pass,
+  html.android-app .yard > .seat-pass,
+  .yard > .seat-pass,
+  html.android-app .war-button,
+  .war-button,
+  html.android-app .table-foot [data-slot="button"],
+  .table-foot [data-slot="button"],
+  html.android-app .yard .table-foot [data-slot="button"],
+  .yard .table-foot [data-slot="button"],
+  html.android-app .yard .text-button,
+  .yard .text-button,
+  html.android-app .text-button,
+  .text-button,
+  html.android-app [data-slot="dialog-close"],
+  [data-slot="dialog-close"] {
+    min-height: 2.75rem;
+  }
+
+  .stage-list button,
+  .seat-pass,
+  .yard > .seat-pass {
+    padding-inline: 0.85rem;
+  }
+
+  .yard .table-foot [data-slot="button"],
+  .yard .text-button,
+  .text-button {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.95rem;
+  }
+
+  .choice-bar {
+    padding-bottom: 0.15rem;
+  }
+}
+
+html.android-app .stage-list button,
+html.android-app .stage .leader-pick,
+html.android-app .seat-pass,
+html.android-app .yard > .seat-pass,
+html.android-app .war-button,
+html.android-app .table-foot [data-slot="button"],
+html.android-app .yard .table-foot [data-slot="button"],
+html.android-app .yard .text-button,
+html.android-app .text-button,
+html.android-app [data-slot="dialog-close"] {
+  min-height: 2.75rem;
+}
+
+html.android-app .stage-list button,
+html.android-app .seat-pass,
+html.android-app .yard > .seat-pass {
+  padding-inline: 0.85rem;
+}
+
+html.android-app .yard .table-foot [data-slot="button"],
+html.android-app .yard .text-button,
+html.android-app .text-button {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.95rem;
 }
