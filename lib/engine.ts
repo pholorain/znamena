@@ -66,8 +66,8 @@ function shuffle<T>(state: GameState, items: T[]): { state: GameState; items: T[
 function emptyRows(): GameState["rows"] {
   const row = (): RowState => ({ cards: [], horn: false })
   return {
-    player: { melee: row(), ranged: row(), siege: row() },
-    opponent: { melee: row(), ranged: row(), siege: row() },
+    player: { field: row(), siege: row() },
+    opponent: { field: row(), siege: row() },
   }
 }
 
@@ -92,7 +92,7 @@ function baseState(seed: number): GameState {
     round: 1,
     turn: "player",
     opening: "player",
-    weather: { melee: false, ranged: false, siege: false },
+    weather: { field: false, siege: false },
     player: blankSide("north", QUIET_LEADER.north),
     opponent: blankSide("pack", QUIET_LEADER.pack),
     rows: emptyRows(),
@@ -158,7 +158,7 @@ function label(state: GameState, side: Side): string {
 }
 
 function sortHand(cards: CardRef[]): CardRef[] {
-  const order: Record<CardDef["row"], number> = { melee: 0, ranged: 1, siege: 2, special: 3 }
+  const order: Record<CardDef["row"], number> = { field: 0, siege: 1, special: 2 }
   return cards.slice().sort((a, b) => {
     const da = defOf(a.defId)
     const db = defOf(b.defId)
@@ -264,7 +264,7 @@ export function leaderAvailable(state: GameState, side: Side): boolean {
     case "mulligan":
       return false
     case "clear":
-      return state.weather.melee || state.weather.ranged || state.weather.siege
+      return state.weather.field || state.weather.siege
     case "horn":
       return ROWS.some(row => !state.rows[side][row].horn)
     case "spy":
@@ -324,7 +324,7 @@ function setHorn(state: GameState, side: Side, row: RowId): GameState {
 }
 
 function applyWeather(state: GameState, weather: NonNullable<CardDef["weather"]>): GameState {
-  if (weather === "clear") return { ...state, weather: { melee: false, ranged: false, siege: false } }
+  if (weather === "clear") return { ...state, weather: { field: false, siege: false } }
   return { ...state, weather: { ...state.weather, [weather]: true } }
 }
 
@@ -476,7 +476,7 @@ function sweep(state: GameState): GameState {
       }
     }
   }
-  return { ...next, rows, weather: { melee: false, ranged: false, siege: false }, stayed: null }
+  return { ...next, rows, weather: { field: false, siege: false }, stayed: null }
 }
 
 function continueMatch(state: GameState): GameState {
@@ -526,7 +526,7 @@ function commit(state: GameState, actor: Side, card: CardRef, row: RowId | null)
 
   const destination = cardDef.spy ? other(actor) : actor
   const destRow = (cardDef.agile ? row : cardDef.row) as RowId
-  if (destRow !== "melee" && destRow !== "ranged" && destRow !== "siege") return state
+  if (destRow !== "field" && destRow !== "siege") return state
   next = place(next, destination, destRow, card)
   next = log(next, actor === "player" ? `Вы кладёте «${cardDef.name}».` : `${who} кладёт «${cardDef.name}».`)
   if (cardDef.muster) {
@@ -548,7 +548,6 @@ function play(state: GameState, actor: Side, instanceId: string): GameState {
     ...state,
     [actor]: { ...state[actor], hand: state[actor].hand.filter(item => item.instanceId !== instanceId) },
   }
-  if (cardDef.agile) return { ...next, pending: { kind: "agile", card, origin: "hand" } }
   if (cardDef.horn) return { ...next, pending: { kind: "horn", card } }
   if (cardDef.decoy) return { ...next, pending: { kind: "decoy", card } }
   if (cardDef.row === "special") return commit(next, actor, card, null)
@@ -584,7 +583,6 @@ function resolveFromDiscard(state: GameState, actor: Side, instanceId: string, l
       discard: state[actor].discard.filter(item => item.instanceId !== instanceId),
     },
   }
-  if (cardDef.agile) return { ...next, pending: { kind: "agile", card, origin: "discard" } }
   return commit(next, actor, card, cardDef.row as RowId)
 }
 
@@ -614,7 +612,7 @@ function findOnSide(state: GameState, side: Side, instanceId: string): { row: Ro
 function pickRow(state: GameState, actor: Side, row: RowId): GameState {
   const pending = state.pending
   if (!pending) return state
-  if (pending.kind === "agile" && (row === "melee" || row === "ranged")) return commit(state, actor, pending.card, row)
+  if (pending.kind === "agile" && row === "field") return commit(state, actor, pending.card, row)
   if (pending.kind === "horn" && ROWS.includes(row)) return commit(state, actor, pending.card, row)
   if (pending.kind === "leader-horn" && ROWS.includes(row) && !state.rows[actor][row].horn) {
     let next = setHorn(state, actor, row)
@@ -634,7 +632,7 @@ function startLeader(state: GameState, actor: Side): GameState {
   if (leader.kind === "clear") {
     const next: GameState = {
       ...state,
-      weather: { melee: false, ranged: false, siege: false },
+      weather: { field: false, siege: false },
       [actor]: { ...state[actor], leaderUsed: true },
     }
     return finish(log(next, `${label(next, actor)} снимает погоду.`), actor)

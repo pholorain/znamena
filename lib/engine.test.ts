@@ -25,36 +25,35 @@ test("decks are full and every card exists", () => {
 
 test("bond, weather and horn stack in that order, heroes ignore them", () => {
   let state = fresh()
-  state = give(state, "player", "melee", "north-pike")
-  state = give(state, "player", "melee", "north-pike")
-  const pike = state.rows.player.melee.cards[0]!
-  assert.equal(cardPower(state, "player", "melee", pike), 8)
-  state = { ...state, weather: { ...state.weather, melee: true } }
-  assert.equal(cardPower(state, "player", "melee", pike), 1)
+  state = give(state, "player", "field", "north-pike")
+  state = give(state, "player", "field", "north-pike")
+  const pike = state.rows.player.field.cards[0]!
+  assert.equal(cardPower(state, "player", "field", pike), 8)
+  state = { ...state, weather: { ...state.weather, field: true } }
+  assert.equal(cardPower(state, "player", "field", pike), 1)
   state = {
     ...state,
     rows: {
       ...state.rows,
-      player: { ...state.rows.player, melee: { ...state.rows.player.melee, horn: true } },
+      player: { ...state.rows.player, field: { ...state.rows.player.field, horn: true } },
     },
   }
-  assert.equal(cardPower(state, "player", "melee", pike), 2)
-  state = give(state, "player", "melee", "north-marshal")
-  const hero = state.rows.player.melee.cards.find(card => card.defId === "north-marshal")!
-  assert.equal(cardPower(state, "player", "melee", hero), 10)
+  assert.equal(cardPower(state, "player", "field", pike), 2)
+  state = give(state, "player", "field", "north-marshal")
+  const hero = state.rows.player.field.cards.find(card => card.defId === "north-marshal")!
+  assert.equal(cardPower(state, "player", "field", hero), 10)
 })
 
 test("scorch burns every tied non-hero and leaves heroes", () => {
   let state = fresh()
-  state = give(state, "player", "melee", "north-marshal")
-  state = give(state, "opponent", "melee", "pack-berserk")
-  state = give(state, "opponent", "ranged", "pack-berserk")
+  state = give(state, "player", "field", "north-marshal")
+  state = give(state, "opponent", "field", "pack-berserk")
+  state = give(state, "opponent", "field", "pack-berserk")
   state = give(state, "player", "hand", "scorch")
   const id = state.player.hand[0]!.instanceId
   state = applyAction(state, "player", { type: "play", instanceId: id })
-  assert.equal(state.rows.player.melee.cards.length, 1)
-  assert.equal(state.rows.opponent.melee.cards.length, 0)
-  assert.equal(state.rows.opponent.ranged.cards.length, 0)
+  assert.equal(state.rows.player.field.cards.length, 1)
+  assert.equal(state.rows.opponent.field.cards.length, 0)
   assert.equal(state.opponent.discard.filter(card => card.defId === "pack-berserk").length, 2)
 })
 
@@ -66,7 +65,7 @@ test("spy scores for the opponent and draws two", () => {
   state = give(state, "player", "deck", "frost")
   const id = state.player.hand[0]!.instanceId
   state = applyAction(state, "player", { type: "play", instanceId: id })
-  assert.equal(state.rows.opponent.melee.cards[0]?.defId, "crown-silk")
+  assert.equal(state.rows.opponent.field.cards[0]?.defId, "crown-silk")
   assert.equal(state.player.hand.length, 2)
   assert.equal(state.player.deck.length, 1)
   assert.equal(sidePower(state, "opponent"), 9)
@@ -81,34 +80,33 @@ test("muster pulls the rest of the pack onto the chosen row", () => {
   state = give(state, "player", "deck", "frost")
   const id = state.player.hand[0]!.instanceId
   state = applyAction(state, "player", { type: "play", instanceId: id })
-  assert.equal(state.pending?.kind, "agile")
-  state = applyAction(state, "player", { type: "pick-row", row: "ranged" })
-  assert.equal(state.rows.player.ranged.cards.length, 3)
+  assert.equal(state.pending, null)
+  assert.equal(state.rows.player.field.cards.length, 3)
   assert.equal(state.player.deck.length, 1)
   assert.equal(sidePower(state, "player"), 9)
 })
 
 test("decoy returns your own unit", () => {
   let state = fresh()
-  state = give(state, "player", "melee", "north-captain")
+  state = give(state, "player", "field", "north-captain")
   state = give(state, "player", "hand", "decoy")
-  const target = state.rows.player.melee.cards[0]!.instanceId
+  const target = state.rows.player.field.cards[0]!.instanceId
   const id = state.player.hand[0]!.instanceId
   state = applyAction(state, "player", { type: "play", instanceId: id })
   state = applyAction(state, "player", { type: "pick-card", instanceId: target })
   assert.equal(state.player.hand[0]?.defId, "north-captain")
-  assert.equal(state.rows.player.melee.cards[0]?.defId, "decoy")
+  assert.equal(state.rows.player.field.cards[0]?.defId, "decoy")
   assert.equal(sidePower(state, "player"), 0)
 })
 
 test("horn doubles a row", () => {
   let state = fresh()
-  state = give(state, "player", "melee", "north-sapper")
+  state = give(state, "player", "field", "north-sapper")
   state = give(state, "player", "hand", "horn")
   const id = state.player.hand[0]!.instanceId
   state = applyAction(state, "player", { type: "play", instanceId: id })
-  state = applyAction(state, "player", { type: "pick-row", row: "melee" })
-  assert.equal(state.rows.player.melee.horn, true)
+  state = applyAction(state, "player", { type: "pick-row", row: "field" })
+  assert.equal(state.rows.player.field.horn, true)
   assert.equal(sidePower(state, "player"), 10)
 })
 
@@ -127,7 +125,7 @@ test("a tie costs both banners unless the Black Crown is seated", () => {
 
 test("the watch draws after a won round and the pack keeps a body", () => {
   let state = fresh(1, "north", "pack")
-  state = give(state, "player", "melee", "north-marshal")
+  state = give(state, "player", "field", "north-marshal")
   state = give(state, "player", "deck", "north-pike")
   state = applyAction(state, "player", { type: "pass" })
   assert.equal(state.phase, "round-end")
@@ -135,14 +133,14 @@ test("the watch draws after a won round and the pack keeps a body", () => {
   assert.equal(state.opponent.lives, 1)
 
   let pack = fresh(2, "pack", "north")
-  pack = give(pack, "player", "melee", "pack-alpha")
+  pack = give(pack, "player", "field", "pack-alpha")
   pack = applyAction(pack, "player", { type: "pass" })
   assert.equal(pack.stayed?.card.defId, "pack-alpha")
   pack = applyAction(pack, "player", { type: "continue" })
   assert.equal(pack.round, 2)
-  assert.equal(pack.rows.player.melee.cards[0]?.defId, "pack-alpha")
-  assert.equal(pack.rows.player.melee.cards[0]?.linger, true)
-  assert.equal(pack.weather.melee, false)
+  assert.equal(pack.rows.player.field.cards[0]?.defId, "pack-alpha")
+  assert.equal(pack.rows.player.field.cards[0]?.linger, true)
+  assert.equal(pack.weather.field, false)
 })
 
 test("forest path can swap four cards and not five", () => {
@@ -174,7 +172,7 @@ test("the opponent passes a safe lead and closes a round it is already winning",
   assert.ok(ahead.opponent.hand.some(card => card.defId === "pack-berserk"))
 
   let closing = fresh()
-  closing = give(closing, "opponent", "melee", "pack-alpha")
+  closing = give(closing, "opponent", "field", "pack-alpha")
   closing = { ...closing, turn: "opponent", player: { ...closing.player, passed: true } }
   closing = takeAiTurn(closing)
   assert.equal(closing.phase, "round-end")
@@ -183,19 +181,19 @@ test("the opponent passes a safe lead and closes a round it is already winning",
 
 test("the opponent spends a closer, not a card that still loses", () => {
   let state = fresh()
-  state = give(state, "player", "melee", "north-captain")
+  state = give(state, "player", "field", "north-captain")
   state = give(state, "opponent", "hand", "pack-berserk")
   state = give(state, "opponent", "hand", "pack-giant")
   state = { ...state, turn: "opponent", player: { ...state.player, passed: true } }
   state = takeAiTurn(state)
   assert.ok(state.rows.opponent.siege.cards.some(card => card.defId === "pack-giant"))
-  assert.equal(state.rows.opponent.melee.cards.some(card => card.defId === "pack-berserk"), false)
+  assert.equal(state.rows.opponent.field.cards.some(card => card.defId === "pack-berserk"), false)
 })
 
 function human(state: GameState): GameState {
   const pending = state.pending
   if (pending?.kind === "agile" || pending?.kind === "horn" || pending?.kind === "leader-horn") {
-    return applyAction(state, "player", { type: "pick-row", row: "melee" })
+    return applyAction(state, "player", { type: "pick-row", row: "field" })
   }
   if (pending?.kind === "decoy") {
     const target = decoyTargets(state, "player")[0]

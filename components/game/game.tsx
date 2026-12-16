@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { CardBack, CardFace } from "@/components/game/card-face"
-import { MarkIcon } from "@/components/game/marks"
+import { Sprite } from "@/components/game/sprites"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -20,6 +20,7 @@ import {
   RULES,
   defOf,
   describe,
+  tags,
   isReviveable,
   leaderById,
   leadersOf,
@@ -39,7 +40,7 @@ import {
 import type { Action, FactionId, GameState, RowId, Side } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-const ENEMY_ROWS: RowId[] = ["siege", "ranged", "melee"]
+const ENEMY_ROWS: RowId[] = ["siege", "field"]
 
 export function Game() {
   const [faction, setFaction] = useState<FactionId>("north")
@@ -97,7 +98,7 @@ function Menu({
     <main className="menu-shell felt mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 sm:py-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs tracking-[0.28em] text-[var(--brass)] uppercase">Дуэль на три ряда</p>
+          <p className="text-xs tracking-[0.28em] text-[var(--brass)] uppercase">Поле и осада</p>
           <h1 className="wordmark mt-2 text-6xl sm:text-7xl">Знамёна</h1>
           <p className="mt-3 max-w-xl text-lg text-[var(--ivory-dim)]">
             Два знамени. Кто соберёт больше силы — забирает раунд. Потеряли оба — партия кончена.
@@ -112,7 +113,7 @@ function Menu({
           return (
             <div key={id} className={cn("faction-card", selected && "is-on")}>
               <button type="button" className="text-left" data-testid={`faction-${id}`} onClick={() => onFaction(id)}>
-                <MarkIcon mark={id === "north" ? "banner" : id === "crown" ? "crown" : id === "forest" ? "leaf" : "wolf"} className="mb-3 h-14 w-14" style={{ color: side.color }} />
+                <Sprite mark={id === "north" ? "banner" : id === "crown" ? "crown" : id === "forest" ? "leaf" : "wolf"} color={side.color} className="mb-3 h-16 w-16" />
                 <span className="wordmark block text-4xl" style={{ color: side.color }}>
                   {side.name}
                 </span>
@@ -161,6 +162,7 @@ function Table({
   onMenu: () => void
 }) {
   const [look, setLook] = useState<string | null>(null)
+  const [lens, setLens] = useState<string | null>(null)
   const [pile, setPile] = useState(false)
 
   useEffect(() => {
@@ -212,7 +214,7 @@ function Table({
 
       <div className="board-scroll relative flex flex-col gap-1">
         {ENEMY_ROWS.map((row) => (
-          <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={setLook} onAct={act} />
+          <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={setLook} onHold={setLens} onAct={act} />
         ))}
         <section className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-1 py-2">
           <p className={cn("score-num text-right", theirs > yours && "is-ahead")}>{theirs}</p>
@@ -223,7 +225,7 @@ function Table({
           <p className={cn("score-num", yours > theirs && "is-ahead")}>{yours}</p>
         </section>
         {ROWS.map((row) => (
-          <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={setLook} onAct={act} />
+          <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={setLook} onHold={setLens} onAct={act} />
         ))}
         <RoundBanner
           state={match}
@@ -234,7 +236,7 @@ function Table({
         />
       </div>
 
-      <ChoiceBar state={match} onAct={act} onInspect={setLook} />
+      <ChoiceBar state={match} onAct={act} onInspect={setLook} onHold={setLens} />
 
       <p className="look-line">
         {looked ? (
@@ -256,6 +258,7 @@ function Table({
             lifted={match.mulligan.includes(card.instanceId)}
             testId={`hand-${card.instanceId}`}
             onInspect={() => setLook(card.defId)}
+            onHold={() => setLens(card.defId)}
             onClick={() => {
               if (match.phase === "mulligan") act({ type: "toggle-mulligan", instanceId: card.instanceId })
               else if (yourTurn) act({ type: "play", instanceId: card.instanceId })
@@ -289,7 +292,8 @@ function Table({
         ) : null}
       </footer>
 
-      <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={setLook} />
+      <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={setLook} onHold={setLens} />
+      {lens ? <CardLens defId={lens} onClose={() => setLens(null)} /> : null}
       <p className="sr-only" aria-live="polite">
         {match.log[0]}
       </p>
@@ -341,7 +345,7 @@ function WeatherPills({ state }: { state: GameState }) {
   if (!active.length) return <span className="text-xs text-[var(--ivory-dim)]">небо чистое</span>
   return (
     <span className="text-xs text-[var(--ivory)]">
-      {active.map((row) => (row === "melee" ? "мороз" : row === "ranged" ? "туман" : "ливень")).join(" · ")}
+      {active.map((row) => (row === "field" ? "стужа" : "ливень")).join(" · ")}
     </span>
   )
 }
@@ -351,21 +355,23 @@ function BattleRow({
   side,
   row,
   onInspect,
+  onHold,
   onAct,
 }: {
   state: GameState
   side: Side
   row: RowId
   onInspect: (id: string) => void
+  onHold: (id: string) => void
   onAct: (action: Action) => void
 }) {
   const pending = state.pending
   const hot =
     state.turn === "player" &&
     side === "player" &&
-    ((pending?.kind === "agile" && row !== "siege") ||
-      ((pending?.kind === "horn" || pending?.kind === "leader-horn") && !state.rows.player[row].horn))
-  const weatherClass = state.weather[row] ? (row === "melee" ? "is-frost" : row === "ranged" ? "is-fog" : "is-rain") : ""
+    (pending?.kind === "horn" || pending?.kind === "leader-horn") &&
+    !state.rows.player[row].horn
+  const weatherClass = state.weather[row] ? (row === "field" ? "is-frost" : "is-rain") : ""
   const cards = state.rows[side][row].cards
 
   return (
@@ -379,7 +385,7 @@ function BattleRow({
       <div className="row-meta">
         <p className="row-label text-[0.68rem] tracking-wide text-[var(--ivory-dim)] uppercase">
           <span className="row-long">{ROW_NAME[row]}</span>
-          <span className="row-short">{row === "melee" ? "Ближний" : row === "ranged" ? "Дальний" : "Осада"}</span>
+          <span className="row-short">{row === "field" ? "Поле" : "Осада"}</span>
         </p>
         <p className="row-power font-heading text-2xl leading-none">{rowPower(state, side, row)}</p>
         {state.rows[side][row].horn ? <span className="row-horn text-[0.68rem] text-[var(--brass)]">рог</span> : null}
@@ -397,6 +403,7 @@ function BattleRow({
               linger={Boolean(card.linger) || (state.phase === "round-end" && state.stayed?.card.instanceId === card.instanceId)}
               hot={Boolean(decoyHot)}
               onInspect={() => onInspect(card.defId)}
+              onHold={() => onHold(card.defId)}
               onClick={
                 decoyHot
                   ? () => onAct({ type: "pick-card", instanceId: card.instanceId })
@@ -414,10 +421,12 @@ function ChoiceBar({
   state,
   onAct,
   onInspect,
+  onHold,
 }: {
   state: GameState
   onAct: (action: Action) => void
   onInspect: (id: string) => void
+  onHold: (id: string) => void
 }) {
   const pending = state.pending
   if (!pending || state.turn !== "player") return null
@@ -439,6 +448,7 @@ function ChoiceBar({
           defId={card.defId}
           hot
           onInspect={() => onInspect(card.defId)}
+          onHold={() => onHold(card.defId)}
           onClick={() => onAct({ type: "pick-card", instanceId: card.instanceId })}
         />
       ))}
@@ -448,6 +458,7 @@ function ChoiceBar({
           defId={card.defId}
           hot
           onInspect={() => onInspect(card.defId)}
+          onHold={() => onHold(card.defId)}
           onClick={() => onAct({ type: "pick-weather", defId: card.defId })}
         />
       ))}
@@ -564,7 +575,7 @@ function statusLine(state: GameState): string {
   if (state.phase === "choose-starter") return "Выберите, кто ходит первым."
   if (state.turn === "opponent" && state.phase === "play") return "Соперник думает."
   const pending = state.pending
-  if (pending?.kind === "agile") return "Куда поставить: ближний или дальний ряд?"
+  if (pending?.kind === "agile") return "Ловкая карта встаёт на общее поле."
   if (pending?.kind === "horn" || pending?.kind === "leader-horn") return "Нажмите на свой ряд, который нужно удвоить."
   if (pending?.kind === "decoy") return "Нажмите на своего бойца, чтобы вернуть его в руку."
   if (pending?.kind === "medic" || pending?.kind === "leader-revive") return "Кого вернуть из сброса?"
@@ -574,6 +585,34 @@ function statusLine(state: GameState): string {
   if (state.phase === "play" && state.player.hand.length === 0) return "В руке пусто. Остаётся пас или умение командира."
   if (state.phase === "play") return "Ваш ход. Карта или пас: пас сохраняет то, что ещё в руке."
   return state.log[0] ?? ""
+}
+
+function CardLens({ defId, onClose }: { defId: string; onClose: () => void }) {
+  const card = defOf(defId)
+  const faction = card.faction === "neutral" ? "Нейтральная" : FACTIONS[card.faction].name
+  const row = card.row === "special" ? "Особая карта" : ROW_NAME[card.row]
+  const marks = tags(card)
+
+  return (
+    <div className="lens" role="dialog" aria-modal="true" aria-label={card.name} onPointerDown={onClose}>
+      <article className="lens-sheet" onPointerDown={(event) => event.stopPropagation()}>
+        <CardFace defId={defId} size="focus" />
+        <div className="lens-copy">
+          <p className="wordmark text-4xl">{card.name}</p>
+          <p className="lens-stat">Сила {card.power === 0 ? "—" : card.power}</p>
+          <p>
+            {faction} · {row}
+          </p>
+          {marks.length ? <p className="lens-tags">{marks.join(" · ")}</p> : null}
+          <p className="lens-flavor">{card.flavor}</p>
+          <p>{describe(card)}</p>
+          <button type="button" className="text-button" onClick={onClose}>
+            Закрыть
+          </button>
+        </div>
+      </article>
+    </div>
+  )
 }
 
 function RulesDialog() {
@@ -613,11 +652,13 @@ function DiscardDialog({
   onOpenChange,
   state,
   onInspect,
+  onHold,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   state: GameState
   onInspect: (id: string) => void
+  onHold: (id: string) => void
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -627,8 +668,8 @@ function DiscardDialog({
           <DialogDescription>Сыгранные карты. Лекарь и эдикт берут отсюда.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Pile title="Ваш" cards={state.player.discard} onInspect={onInspect} />
-          <Pile title={FACTIONS[state.opponent.faction].name} cards={state.opponent.discard} onInspect={onInspect} />
+          <Pile title="Ваш" cards={state.player.discard} onInspect={onInspect} onHold={onHold} />
+          <Pile title={FACTIONS[state.opponent.faction].name} cards={state.opponent.discard} onInspect={onInspect} onHold={onHold} />
         </div>
       </DialogContent>
     </Dialog>
@@ -639,10 +680,12 @@ function Pile({
   title,
   cards,
   onInspect,
+  onHold,
 }: {
   title: string
   cards: GameState["player"]["discard"]
   onInspect: (id: string) => void
+  onHold: (id: string) => void
 }) {
   return (
     <section>
@@ -650,7 +693,7 @@ function Pile({
       {cards.length === 0 ? <p className="text-sm text-muted-foreground">Пока пусто.</p> : null}
       <div className="flex flex-wrap gap-2">
         {cards.map((card) => (
-          <CardFace key={card.instanceId} defId={card.defId} onInspect={() => onInspect(card.defId)} />
+          <CardFace key={card.instanceId} defId={card.defId} onInspect={() => onInspect(card.defId)} onHold={() => onHold(card.defId)} />
         ))}
       </div>
     </section>

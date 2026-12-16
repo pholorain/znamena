@@ -27,9 +27,9 @@ function lead(state: GameState): number {
 function pendingAction(state: GameState): Action {
   const pending = state.pending
   if (!pending) return { type: "pass" }
-  if (pending.kind === "agile") return { type: "pick-row", row: "melee" }
+  if (pending.kind === "agile") return { type: "pick-row", row: "field" }
   if (pending.kind === "horn" || pending.kind === "leader-horn") {
-    let best: RowId = "melee"
+    let best: RowId = "field"
     let bestPower = -1
     for (const row of ROWS) {
       if (state.rows.opponent[row].horn) continue
@@ -106,15 +106,6 @@ function ideas(state: GameState): Idea[] {
   for (const card of state.opponent.hand) {
     const cardDef = defOf(card.defId)
     if (cardDef.decoy) continue
-    if (cardDef.agile) {
-      for (const row of ["melee", "ranged"] as const) {
-        const built = idea(state, playOut(state, { type: "play", instanceId: card.instanceId }, { type: "pick-row", row }), true, cardDef, () =>
-          playOut(state, { type: "play", instanceId: card.instanceId }, { type: "pick-row", row }),
-        )
-        if (built) list.push(built)
-      }
-      continue
-    }
     if (cardDef.horn) {
       for (const row of ROWS) {
         const built = idea(state, playOut(state, { type: "play", instanceId: card.instanceId }, { type: "pick-row", row }), true, cardDef, () =>

@@ -1,6 +1,6 @@
 export type FactionId = "north" | "crown" | "forest" | "pack"
 
-export type RowId = "melee" | "ranged" | "siege"
+export type RowId = "field" | "siege"
 
 export type Side = "player" | "opponent"
 
@@ -38,7 +38,7 @@ export type CardDef = {
   scorch?: boolean
   decoy?: boolean
   horn?: boolean
-  weather?: "melee" | "ranged" | "siege" | "clear"
+  weather?: "field" | "siege" | "clear"
 }
 
 export type LeaderKind =
