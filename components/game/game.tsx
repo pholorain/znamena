@@ -216,64 +216,47 @@ function Table({
   const looked = look ? defOf(look) : null
 
   return (
-    <main ref={tableRef} className="table-shell felt relative flex flex-col" data-testid="board">
-      <div className="board-scroll relative">
-        <div className={cn("foe-hand", match.turn === "opponent" && match.phase === "play" && "is-thinking")}>
-          <div className="backs" aria-label={`Карт у соперника: ${match.opponent.hand.length}`}>
-            {Array.from({ length: Math.min(match.opponent.hand.length, 10) }, (_, index) => (
-              <CardBack key={index} factionColor={foe.color} />
+    <main ref={tableRef} className="table-shell yard felt relative" data-testid="board">
+      <div className="seat is-far">
+        <span className="seat-mark">{match.round}</span>
+        <img className="seat-portrait" src={HERO[match.opponent.faction].src} alt="" />
+        <div className="seat-id">
+          <p className="seat-name" style={{ color: foe.color }}>{STAGE_SHORT[match.opponent.faction]}</p>
+          <p className="seat-title">{leaderById(match.opponent.leaderId).name}</p>
+          <Lives lives={match.opponent.lives} color={foe.color} />
+          {match.phase === "play" && match.opponent.passed ? <span className="pass-seal">пас</span> : null}
+        </div>
+        <p className={cn("seat-total", theirs > yours && "is-ahead")}>{theirs}</p>
+      </div>
+      <div className={cn("foe-hand", match.turn === "opponent" && match.phase === "play" && "is-thinking")}>
+        <div className="backs" aria-label={`Карт у соперника: ${match.opponent.hand.length}`}>
+          {Array.from({ length: Math.min(match.opponent.hand.length, 10) }, (_, index) => (
+            <CardBack key={index} factionColor={foe.color} />
+          ))}
+        </div>
+        <span className="foe-count">{match.opponent.hand.length}</span>
+      </div>
+      <div className="board-scroll">
+        <div className="yard-rows">
+          <div className="arena-half is-far">
+            {ENEMY_ROWS.map((row) => (
+              <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
             ))}
           </div>
-          <span className="foe-count">{match.opponent.hand.length}</span>
-        </div>
-        <div className="arena">
-          <aside className="rail">
-            <div className="rail-half">
-              <img className="rail-portrait" src={HERO[match.opponent.faction].src} alt="" />
-              <div className="rail-id">
-                <p className="rail-name" style={{ color: foe.color }}>{STAGE_SHORT[match.opponent.faction]}</p>
-                <p className="rail-leader">{leaderById(match.opponent.leaderId).name}</p>
-                <Lives lives={match.opponent.lives} color={foe.color} />
-                {match.phase === "play" && match.opponent.passed ? <span className="pass-seal">пас</span> : null}
-              </div>
-              <p className={cn("rail-score", theirs > yours && "is-ahead")}>{theirs}</p>
-            </div>
-            <div className="rail-half is-near">
-              <img className="rail-portrait" src={HERO[match.player.faction].src} alt="" />
-              <div className="rail-id">
-                <p className="rail-name" style={{ color: you.color }}>{STAGE_SHORT[match.player.faction]}</p>
-                <p className="rail-leader">{leader.name}</p>
-                <Lives lives={match.player.lives} color={you.color} />
-                {match.phase === "play" && match.player.passed ? <span className="pass-seal">пас</span> : null}
-                {match.phase === "mulligan" ? (
-                  <Button className="rail-pass" data-testid="confirm-mulligan" onClick={() => act({ type: "confirm-mulligan" })}>
-                    В бой
-                  </Button>
-                ) : (
-                  <Button className="rail-pass" data-testid="pass" disabled={!yourTurn} onClick={() => act({ type: "pass" })}>
-                    Пас
-                  </Button>
-                )}
-              </div>
-              <p className={cn("rail-score", yours > theirs && "is-ahead")}>{yours}</p>
-            </div>
-          </aside>
-          <div className="planks">
-            <div className="arena-half is-far">
-              {ENEMY_ROWS.map((row) => (
-                <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
-              ))}
-            </div>
-            <div className="arena-half is-near">
-              {ROWS.map((row) => (
-                <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
-              ))}
-            </div>
+          <div className="arena-half is-near">
+            {ROWS.map((row) => (
+              <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
+            ))}
           </div>
         </div>
-        <p key={match.log[0]} className="score-log arena-log">
-          {match.log[0]}
-        </p>
+        <div className="yard-scores">
+          {ENEMY_ROWS.map((row) => (
+            <YardScore key={`opponent-${row}`} state={match} side="opponent" row={row} />
+          ))}
+          {ROWS.map((row) => (
+            <YardScore key={`player-${row}`} state={match} side="player" row={row} />
+          ))}
+        </div>
         <RoundBanner
           state={match}
           onContinue={() => act({ type: "continue" })}
@@ -281,6 +264,25 @@ function Table({
           onRematch={onRematch}
           onMenu={onMenu}
         />
+      </div>
+      <div className="seat is-near">
+        <img className="seat-portrait" src={HERO[match.player.faction].src} alt="" />
+        <div className="seat-id">
+          <p className="seat-name" style={{ color: you.color }}>{STAGE_SHORT[match.player.faction]}</p>
+          <p className="seat-title">{leader.name}</p>
+          <Lives lives={match.player.lives} color={you.color} />
+          {match.phase === "play" && match.player.passed ? <span className="pass-seal">пас</span> : null}
+          {match.phase === "mulligan" ? (
+            <Button className="seat-pass" data-testid="confirm-mulligan" onClick={() => act({ type: "confirm-mulligan" })}>
+              В бой
+            </Button>
+          ) : (
+            <Button className="seat-pass" data-testid="pass" disabled={!yourTurn} onClick={() => act({ type: "pass" })}>
+              Пас
+            </Button>
+          )}
+        </div>
+        <p className={cn("seat-total", yours > theirs && "is-ahead")}>{yours}</p>
       </div>
 
       <ChoiceBar state={match} onAct={act} onInspect={showCard} onHold={showCard} onRelease={hideCard} />
@@ -434,6 +436,17 @@ function ScoreNum({ value, ahead, align }: { value: number; ahead: boolean; alig
     return () => window.clearTimeout(timer)
   }, [value])
   return <p className={cn("score-num", align === "end" && "text-right", ahead && "is-ahead", bump && "is-bump")}>{value}</p>
+}
+
+function YardScore({ state, side, row }: { state: GameState; side: Side; row: RowId }) {
+  const weather = state.weather[row]
+  const horn = state.rows[side][row].horn
+  return (
+    <p className="yard-num">
+      <span>{rowPower(state, side, row)}</span>
+      {weather ? <i>{row === "field" ? "стужа" : "ливень"}</i> : horn ? <i>рог</i> : null}
+    </p>
+  )
 }
 
 function usePackedRow(count: number) {

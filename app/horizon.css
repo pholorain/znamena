@@ -1114,6 +1114,281 @@ body::before {
   height: 5.45rem;
 }
 
+.table-shell.yard {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, 0.38) 100%),
+    url("./yard.jpg") center / cover no-repeat;
+}
+
+.table-shell.yard > .board-scroll {
+  position: absolute;
+  inset: 4.6rem 4.4rem 8.6rem 8.2rem;
+  display: flex;
+  flex-direction: row;
+  overflow: visible;
+  background: none;
+}
+
+.yard-rows {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.yard .arena-half {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-height: 0;
+  background: none;
+}
+
+.yard .row-plate {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.yard .row-meta {
+  display: none;
+}
+
+.yard .row-cards {
+  justify-content: center;
+  align-items: center;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.yard-scores {
+  display: flex;
+  width: 3.4rem;
+  flex: none;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.yard-num {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: #f7f1e6;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 2.15rem;
+  font-weight: 600;
+  line-height: 0.85;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.yard-num i {
+  margin-top: 0.15rem;
+  color: #d5e4ee;
+  font-size: 0.58rem;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.yard .foe-hand {
+  position: absolute;
+  top: 0.45rem;
+  left: 50%;
+  right: auto;
+  z-index: 4;
+  transform: translateX(-50%);
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.yard .foe-hand .card-back {
+  width: 1.85rem;
+  height: 2.6rem;
+  margin-right: -0.7rem;
+}
+
+.seat {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 16rem;
+  color: #f6efe2;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.seat.is-far {
+  top: 0.55rem;
+  left: 0.6rem;
+}
+
+.seat.is-near {
+  bottom: 0.7rem;
+  left: 0.55rem;
+}
+
+.seat-mark {
+  color: rgba(246, 239, 226, 0.8);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.35rem;
+}
+
+.seat-portrait {
+  width: 2.7rem;
+  height: 2.7rem;
+  flex: none;
+  border: 2px solid rgba(232, 197, 106, 0.75);
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 16%;
+  background: #140e0a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.seat-id {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.05rem;
+}
+
+.seat-name {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.seat-title {
+  max-width: 8rem;
+  margin: 0;
+  overflow: hidden;
+  color: rgba(246, 239, 226, 0.72);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seat-total {
+  margin: 0;
+  color: #f3d48a;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 0.9;
+}
+
+.seat-total.is-ahead {
+  color: #ffe7a8;
+}
+
+.seat-pass {
+  height: 1.45rem;
+  margin-top: 0.12rem;
+  padding: 0 0.65rem;
+  border: 1px solid rgba(243, 212, 138, 0.7);
+  border-radius: 2px;
+  background: rgba(8, 6, 4, 0.72);
+  color: #f6efe2;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.seat-pass:disabled {
+  opacity: 0.38;
+}
+
+.yard .table-foot {
+  position: absolute;
+  bottom: 5.5rem;
+  left: 0.55rem;
+  z-index: 6;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.05rem;
+}
+
+.yard .table-foot [data-slot="button"],
+.yard .text-button {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(246, 239, 226, 0.72);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 3px #000;
+}
+
+.yard .look-line {
+  position: absolute;
+  right: 18%;
+  bottom: 7.55rem;
+  left: 22%;
+  z-index: 6;
+  max-height: 1.15rem;
+  margin: 0;
+  overflow: hidden;
+  text-align: center;
+  text-shadow: 0 1px 3px #000;
+}
+
+.yard .choice-bar {
+  position: absolute;
+  right: 12%;
+  bottom: 7.7rem;
+  left: 18%;
+  z-index: 7;
+}
+
+.yard .hand-bay {
+  position: absolute;
+  right: 7.5rem;
+  bottom: 0.15rem;
+  left: 13.5rem;
+  z-index: 5;
+  justify-content: center;
+}
+
+.yard .card-hand {
+  width: 5.15rem;
+  height: 7.05rem;
+}
+
+.yard .card-board {
+  width: 4.35rem;
+  height: 5.85rem;
+}
+
+.yard .draw-deck {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.55rem;
+  z-index: 5;
+  width: 4.4rem;
+  height: 6rem;
+}
+
 @media (orientation: portrait), (max-height: 520px) {
   .arena {
     grid-template-columns: 8.4rem minmax(0, 1fr);
@@ -1157,5 +1432,47 @@ body::before {
   .card-board {
     width: 2.35rem;
     height: 3.05rem;
+  }
+
+  .table-shell.yard > .board-scroll {
+    inset: 3.2rem 2.4rem 5.6rem 5.4rem;
+  }
+
+  .yard .card-hand {
+    width: 3.4rem;
+    height: 4.5rem;
+  }
+
+  .yard .card-board {
+    width: 2.5rem;
+    height: 3.3rem;
+  }
+
+  .yard .hand-bay {
+    right: 4.2rem;
+    left: 8.2rem;
+  }
+
+  .yard .draw-deck {
+    width: 2.4rem;
+    height: 3.3rem;
+  }
+
+  .yard-num {
+    font-size: 1.25rem;
+  }
+
+  .seat-portrait {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+
+  .seat-total {
+    font-size: 1.25rem;
+  }
+
+  .seat-title,
+  .yard .look-line {
+    display: none;
   }
 }
