@@ -215,23 +215,27 @@ function Table({
         <span className="text-sm text-[var(--ivory-dim)]">{match.opponent.hand.length} в руке</span>
       </div>
 
-      <div className="board-scroll relative flex flex-col gap-1">
-        {ENEMY_ROWS.map((row) => (
-          <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={setLook} onHold={setLens} onAct={act} />
-        ))}
-        <section className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-1 py-2">
-          <ScoreNum value={theirs} ahead={theirs > yours} align="end" />
-          <div className="flex flex-col items-center gap-1 text-center">
-            <WeatherPills state={match} />
-            <p key={match.log[0]} className="score-log max-w-48 text-xs text-[var(--ivory-dim)]">
-              {match.log[0]}
-            </p>
+      <div className="board-scroll relative">
+        <div className="arena">
+          <div className="arena-half is-far">
+            {ENEMY_ROWS.map((row) => (
+              <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={setLook} onHold={setLens} onAct={act} />
+            ))}
           </div>
-          <ScoreNum value={yours} ahead={yours > theirs} />
-        </section>
-        {ROWS.map((row) => (
-          <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={setLook} onHold={setLens} onAct={act} />
-        ))}
+          <aside className="tally">
+            <ScoreNum value={theirs} ahead={theirs > yours} />
+            <WeatherPills state={match} />
+            <ScoreNum value={yours} ahead={yours > theirs} />
+          </aside>
+          <div className="arena-half is-near">
+            {ROWS.map((row) => (
+              <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={setLook} onHold={setLens} onAct={act} />
+            ))}
+          </div>
+        </div>
+        <p key={match.log[0]} className="score-log arena-log">
+          {match.log[0]}
+        </p>
         <RoundBanner
           state={match}
           onContinue={() => act({ type: "continue" })}
