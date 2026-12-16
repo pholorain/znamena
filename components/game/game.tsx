@@ -228,10 +228,16 @@ function Table({
         <p className={cn("seat-total", theirs > yours && "is-ahead")}>{theirs}</p>
       </div>
       <div className={cn("foe-hand", match.turn === "opponent" && match.phase === "play" && "is-thinking")}>
-        <div className="backs" aria-label={`Карт у соперника: ${match.opponent.hand.length}`}>
-          {Array.from({ length: Math.min(match.opponent.hand.length, 10) }, (_, index) => (
-            <CardBack key={index} factionColor="#c6a15a" />
-          ))}
+          <div className="backs" aria-label={`Карт у соперника: ${match.opponent.hand.length}`}>
+          {Array.from({ length: Math.min(match.opponent.hand.length, 10) }, (_, index) => {
+            const shown = Math.min(match.opponent.hand.length, 10)
+            const turn = (index - (shown - 1) / 2) * 8
+            return (
+              <span key={index} className="foe-fan" style={{ ["--rot" as string]: `${turn}deg` }}>
+                <CardBack factionColor="#c6a15a" />
+              </span>
+            )
+          })}
         </div>
         <span className="foe-count">{match.opponent.hand.length}</span>
       </div>
@@ -271,18 +277,18 @@ function Table({
           <p className="seat-title">{leader.name}</p>
           <Lives lives={match.player.lives} color={you.color} />
           {match.phase === "play" && match.player.passed ? <span className="pass-seal">пас</span> : null}
-          {match.phase === "mulligan" ? (
-            <Button className="seat-pass" data-testid="confirm-mulligan" onClick={() => act({ type: "confirm-mulligan" })}>
-              В бой
-            </Button>
-          ) : (
-            <Button className="seat-pass" data-testid="pass" disabled={!yourTurn} onClick={() => act({ type: "pass" })}>
-              Пас
-            </Button>
-          )}
         </div>
         <p className={cn("seat-total", yours > theirs && "is-ahead")}>{yours}</p>
       </div>
+      {match.phase === "mulligan" ? (
+        <Button className="seat-pass" data-testid="confirm-mulligan" onClick={() => act({ type: "confirm-mulligan" })}>
+          В бой
+        </Button>
+      ) : (
+        <Button className="seat-pass" data-testid="pass" disabled={!yourTurn} onClick={() => act({ type: "pass" })}>
+          Пас
+        </Button>
+      )}
 
       <ChoiceBar state={match} onAct={act} onInspect={showCard} onHold={showCard} onRelease={hideCard} />
       <footer className="table-foot flex flex-wrap items-center gap-2">
@@ -334,6 +340,7 @@ function Table({
         })}
         {match.player.hand.length === 0 ? <p className="row-empty self-center">В руке пусто.</p> : null}
       </div>
+      </div>
       <div className="draw-deck" aria-label={`В колоде ${match.player.deck.length}`}>
         {match.player.deck.length > 0 ? (
           <>
@@ -345,7 +352,6 @@ function Table({
         ) : (
           <span className="deck-empty">пусто</span>
         )}
-      </div>
       </div>
 
       <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={showCard} onHold={showCard} onRelease={hideCard} />

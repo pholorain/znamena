@@ -1227,20 +1227,44 @@ body::before {
 
 .yard .foe-hand {
   position: absolute;
-  top: 0.45rem;
+  top: 0.15rem;
   left: 50%;
   right: auto;
   z-index: 4;
+  width: min(26rem, 48vw);
   transform: translateX(-50%);
   border: 0;
   background: none;
   box-shadow: none;
 }
 
+.yard .foe-hand .backs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 4.8rem;
+}
+
+.yard .foe-fan {
+  display: flex;
+  margin: 0 -0.95rem;
+  transform: rotate(var(--rot));
+  transform-origin: 50% 130%;
+}
+
 .yard .foe-hand .card-back {
   width: 2.55rem;
   height: 3.5rem;
-  margin-right: -0.85rem;
+  margin-right: 0;
+}
+
+.yard > .seat-pass {
+  position: absolute;
+  top: 43%;
+  left: 1.05rem;
+  z-index: 6;
+  height: 2.35rem;
+  padding: 0 1.15rem;
 }
 
 .seat {
@@ -1400,7 +1424,7 @@ body::before {
 
 .yard .hand-bay {
   position: absolute;
-  right: 8.4rem;
+  right: 8.6rem;
   bottom: 0.2rem;
   left: 15rem;
   z-index: 5;
@@ -1467,13 +1491,21 @@ body::before {
   box-shadow: 0 16px 10px rgba(0, 0, 0, 0.35);
 }
 
-.yard .draw-deck {
+.yard > .draw-deck {
   position: absolute;
   right: 0.55rem;
-  bottom: 0.35rem;
-  z-index: 5;
-  width: 5.15rem;
-  height: 6.9rem;
+  bottom: 0.4rem;
+  z-index: 7;
+  width: 4.7rem;
+  height: 6.35rem;
+  transform: rotate(-7deg);
+  transform-origin: 70% 80%;
+}
+
+.yard > .draw-deck i {
+  background:
+    linear-gradient(180deg, #2c261f, #100e0c 70%);
+  border-color: #8d7344;
 }
 
 @media (orientation: portrait), (max-height: 520px) {
