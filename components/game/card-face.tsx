@@ -2,7 +2,6 @@
 
 import { useRef } from "react"
 import { portraitFor } from "@/components/game/portraits"
-import { PowerGem } from "@/components/game/power-gems"
 import { Shield } from "@/components/game/sprites"
 import { defOf, isUnit, tags } from "@/lib/catalog"
 import { cn } from "@/lib/utils"
@@ -39,6 +38,7 @@ export function CardFace({
   const held = useRef(false)
   const timer = useRef<number | null>(null)
   const origin = useRef({ x: 0, y: 0 })
+  const downAt = useRef(0)
 
   function clearTimer() {
     if (timer.current !== null) window.clearTimeout(timer.current)
@@ -59,8 +59,11 @@ export function CardFace({
         lifted && "is-lifted",
       )}
       onPointerDown={(event) => {
-        if (event.button !== 0 || !onHold) return
+        if (event.button !== 0) return
+        downAt.current = Date.now()
         held.current = false
+        event.currentTarget.classList.add("is-pressed")
+        if (!onHold) return
         origin.current = { x: event.clientX, y: event.clientY }
         clearTimer()
         event.currentTarget.setPointerCapture(event.pointerId)
@@ -74,19 +77,26 @@ export function CardFace({
         if (Math.hypot(event.clientX - origin.current.x, event.clientY - origin.current.y) > 12) clearTimer()
       }}
       onPointerUp={(event) => {
+        const node = event.currentTarget
+        node.classList.remove("is-pressed")
+        node.blur()
         clearTimer()
         if (held.current) onRelease?.()
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-          event.currentTarget.releasePointerCapture(event.pointerId)
-        }
+        if (node.hasPointerCapture(event.pointerId)) node.releasePointerCapture(event.pointerId)
       }}
-      onPointerCancel={() => {
+      onPointerCancel={(event) => {
+        event.currentTarget.classList.remove("is-pressed")
         clearTimer()
         if (held.current) onRelease?.()
       }}
       onContextMenu={(event) => event.preventDefault()}
-      onClick={() => {
-        if (held.current) {
+      onClick={(event) => {
+        const started = downAt.current
+        const pressed = started ? Date.now() - started : 0
+        downAt.current = 0
+        if (held.current || (started && pressed > 240)) {
+          event.preventDefault()
+          event.stopPropagation()
           held.current = false
           return
         }
@@ -94,11 +104,15 @@ export function CardFace({
       }}
     >
       <img src={portraitFor(card.faction, card.mark).src} alt="" className="card-art" draggable={false} />
-      <PowerGem key={shown} value={shown} faction={card.faction} />
-      {power !== undefined && power !== card.power ? <span className="card-was">{card.power}</span> : null}
-      {linger ? <span className="card-linger">остался</span> : null}
-      <span className="card-name">{card.name}</span>
-      {label ? <span className="card-tag">{label}</span> : null}
+      <span className="card-sheet">
+        <span className="card-rule" />
+        <span className="card-power">{shown}</span>
+        <span className="card-notch" />
+        <span className="card-name">{card.name}</span>
+        {label ? <span className="card-tag">{label}</span> : null}
+        <span className="card-blurb">{card.flavor}</span>
+        {linger ? <span className="card-linger">остался</span> : null}
+      </span>
     </button>
   )
 }

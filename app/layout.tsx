@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Manrope } from "next/font/google";
+import { Cormorant_Garamond, Manrope, Oswald } from "next/font/google";
 import "./globals.css";
 
 const display = Cormorant_Garamond({
@@ -11,6 +11,12 @@ const display = Cormorant_Garamond({
 const sans = Manrope({
   subsets: ["cyrillic", "latin"],
   variable: "--font-sans-app",
+});
+
+const card = Oswald({
+  subsets: ["cyrillic", "latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-card",
 });
 
 export const metadata: Metadata = {
@@ -26,7 +32,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ru" className={`${display.variable} ${sans.variable} dark h-full antialiased`}>
+    <html lang="ru" className={`${display.variable} ${sans.variable} ${card.variable} dark h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );
