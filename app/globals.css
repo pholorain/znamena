@@ -356,12 +356,12 @@
 
 .card-face.is-lifted,
 .card-hand.is-lifted:hover {
-  transform: translateY(-16px);
+  transform: none;
 }
 
 .card-hand {
-  width: 6.15rem;
-  height: 8.75rem;
+  width: 7.35rem;
+  height: 10.4rem;
 }
 
 .card-board {
@@ -504,28 +504,32 @@
 }
 
 .hand-row {
+  position: relative;
+  z-index: 5;
   display: flex;
   justify-content: center;
   align-items: flex-end;
   gap: 0;
-  overflow-x: auto;
-  padding: 1.5rem 0.6rem 0;
+  overflow: visible;
+  width: 100%;
+  padding: 2.6rem 0.35rem 0.85rem;
 }
 
 .fan {
   z-index: var(--i);
   display: flex;
   flex: none;
-  margin-inline: -1.15rem;
+  margin-inline: -1.7rem;
   transform: rotate(var(--rot));
-  transform-origin: 50% 125%;
-  filter: drop-shadow(0 14px 8px rgba(0, 0, 0, 0.7));
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.55));
 }
 
 .fan:hover,
+.fan:focus-within,
 .fan:has(.is-lifted) {
-  z-index: 40;
-  transform: translateY(-26px) rotate(var(--rot));
+  z-index: 50;
+  transform: translateY(-2.1rem) rotate(var(--rot));
 }
 
 .table-head,
@@ -696,7 +700,9 @@
 }
 
 .look-line {
-  min-height: 2.6rem;
+  min-height: 0;
+  max-height: 2.6rem;
+  overflow: hidden;
   color: var(--ivory-dim);
   font-size: 0.92rem;
   line-height: 1.35;
@@ -731,9 +737,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .card-hand:hover {
-    transform: translateY(-12px);
-    filter: brightness(1.05);
+  .fan:hover .card-hand {
+    filter: brightness(1.06);
   }
 }
 
@@ -976,26 +981,22 @@
 
   .hand-row {
     flex: none;
-    justify-content: flex-start;
-    padding: 0.9rem 0.2rem 0;
+    padding: 1.7rem 0.15rem 0.45rem;
   }
 
   .fan {
-    margin-inline: -1.35rem;
+    margin-inline: -1.42rem;
   }
 
   .fan:hover,
+  .fan:focus-within,
   .fan:has(.is-lifted) {
-    transform: translateY(-14px) rotate(var(--rot));
+    transform: translateY(-1.15rem) rotate(var(--rot));
   }
 
   .card-hand {
-    width: 4.5rem;
-    height: 6.4rem;
-  }
-
-  .card-face.is-lifted {
-    transform: none;
+    width: 4.7rem;
+    height: 6.65rem;
   }
 
   .table-foot {

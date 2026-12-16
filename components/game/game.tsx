@@ -283,7 +283,7 @@ function Table({
       <div className="hand-row">
         {match.player.hand.map((card, index) => {
           const shift = index - (match.player.hand.length - 1) / 2
-          const spread = match.player.hand.length > 7 ? 2.2 : 3.6
+          const spread = 1.05
           return (
           <span key={card.instanceId} className="fan" style={{ ["--i" as string]: index, ["--rot" as string]: `${shift * spread}deg` }}>
           <span className="card-slot" data-card={card.instanceId} data-where="hand" data-owner="player">
