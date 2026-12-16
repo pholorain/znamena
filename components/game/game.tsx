@@ -245,40 +245,8 @@ function Table({
         />
       </div>
 
-      <section className="stone-table">
       <ChoiceBar state={match} onAct={act} onInspect={setLook} onHold={setLens} />
-      <p className="look-line">
-        {looked ? (
-          <>
-            <span className="text-[var(--ivory)]">{looked.name}. </span>
-            {looked.flavor} {describe(looked)}
-          </>
-        ) : (
-          statusLine(match)
-        )}
-      </p>
-
-      <div className="hand-row">
-        {match.player.hand.map((card) => (
-          <span key={card.instanceId} className="card-slot" data-card={card.instanceId} data-where="hand" data-owner="player">
-            <CardFace
-              defId={card.defId}
-              size="hand"
-              lifted={match.mulligan.includes(card.instanceId)}
-              testId={`hand-${card.instanceId}`}
-              onInspect={() => setLook(card.defId)}
-              onHold={() => setLens(card.defId)}
-              onClick={() => {
-                if (match.phase === "mulligan") act({ type: "toggle-mulligan", instanceId: card.instanceId })
-                else if (yourTurn) act({ type: "play", instanceId: card.instanceId })
-              }}
-            />
-          </span>
-        ))}
-        {match.player.hand.length === 0 ? <p className="row-empty self-center">В руке пусто.</p> : null}
-      </div>
-
-      <footer className="table-foot flex flex-wrap items-center gap-2 pt-1 pb-8">
+      <footer className="table-foot flex flex-wrap items-center gap-2">
         {match.phase === "mulligan" ? (
           <Button className="war-button" data-testid="confirm-mulligan" onClick={() => act({ type: "confirm-mulligan" })}>
             В бой
@@ -301,7 +269,42 @@ function Table({
           </button>
         ) : null}
       </footer>
-      </section>
+      <p className="look-line">
+        {looked ? (
+          <>
+            <span className="text-[var(--ivory)]">{looked.name}. </span>
+            {looked.flavor} {describe(looked)}
+          </>
+        ) : (
+          statusLine(match)
+        )}
+      </p>
+
+      <div className="hand-row">
+        {match.player.hand.map((card, index) => {
+          const shift = index - (match.player.hand.length - 1) / 2
+          const spread = match.player.hand.length > 7 ? 2.2 : 3.6
+          return (
+          <span key={card.instanceId} className="fan" style={{ ["--i" as string]: index, ["--rot" as string]: `${shift * spread}deg` }}>
+          <span className="card-slot" data-card={card.instanceId} data-where="hand" data-owner="player">
+            <CardFace
+              defId={card.defId}
+              size="hand"
+              lifted={match.mulligan.includes(card.instanceId)}
+              testId={`hand-${card.instanceId}`}
+              onInspect={() => setLook(card.defId)}
+              onHold={() => setLens(card.defId)}
+              onClick={() => {
+                if (match.phase === "mulligan") act({ type: "toggle-mulligan", instanceId: card.instanceId })
+                else if (yourTurn) act({ type: "play", instanceId: card.instanceId })
+              }}
+            />
+          </span>
+          </span>
+          )
+        })}
+        {match.player.hand.length === 0 ? <p className="row-empty self-center">В руке пусто.</p> : null}
+      </div>
 
       <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={setLook} onHold={setLens} />
       {lens ? <CardLens defId={lens} onClose={() => setLens(null)} /> : null}

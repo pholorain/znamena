@@ -360,8 +360,8 @@
 }
 
 .card-hand {
-  width: 5.35rem;
-  height: 7.7rem;
+  width: 6.15rem;
+  height: 8.75rem;
 }
 
 .card-board {
@@ -503,31 +503,29 @@
   margin: 0;
 }
 
-.stone-table {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  margin-top: 0.15rem;
-  padding: 0.45rem 0.65rem 0.5rem;
-  border-radius: 18px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.28) 18%, rgba(0, 0, 0, 0.45)),
-    url("./granite.jpg") center 35% / cover;
-  box-shadow:
-    inset 0 1px 0 rgba(230, 232, 236, 0.38),
-    inset 0 0 0 1px rgba(90, 94, 102, 0.65),
-    0 14px 28px rgba(0, 0, 0, 0.45);
-}
-
 .hand-row {
   display: flex;
-  gap: 0.45rem;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0;
   overflow-x: auto;
-  padding: 0.55rem 0.2rem 0.35rem;
+  padding: 1.5rem 0.6rem 0;
 }
 
-.stone-table .card-slot {
-  filter: drop-shadow(0 12px 8px rgba(0, 0, 0, 0.72));
+.fan {
+  z-index: var(--i);
+  display: flex;
+  flex: none;
+  margin-inline: -1.15rem;
+  transform: rotate(var(--rot));
+  transform-origin: 50% 125%;
+  filter: drop-shadow(0 14px 8px rgba(0, 0, 0, 0.7));
+}
+
+.fan:hover,
+.fan:has(.is-lifted) {
+  z-index: 40;
+  transform: translateY(-26px) rotate(var(--rot));
 }
 
 .table-head,
@@ -545,7 +543,7 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
-.stone-table .table-foot [data-slot="button"]:not(.war-button) {
+.table-foot [data-slot="button"]:not(.war-button) {
   border-color: rgba(186, 192, 202, 0.45);
   border-radius: 10px;
   background: rgba(8, 10, 14, 0.62);
@@ -978,23 +976,26 @@
 
   .hand-row {
     flex: none;
-    gap: 0.35rem;
-    padding: 0.45rem 0.05rem 0.15rem;
+    justify-content: flex-start;
+    padding: 0.9rem 0.2rem 0;
+  }
+
+  .fan {
+    margin-inline: -1.35rem;
+  }
+
+  .fan:hover,
+  .fan:has(.is-lifted) {
+    transform: translateY(-14px) rotate(var(--rot));
   }
 
   .card-hand {
-    width: 4.05rem;
-    height: 5.75rem;
+    width: 4.5rem;
+    height: 6.4rem;
   }
 
   .card-face.is-lifted {
-    transform: translateY(-6px);
-  }
-
-  .stone-table {
-    margin-inline: -0.15rem;
-    padding: 0.35rem 0.4rem 0.3rem;
-    border-radius: 14px;
+    transform: none;
   }
 
   .table-foot {
