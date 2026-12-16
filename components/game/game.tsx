@@ -389,7 +389,7 @@ function SideTitle({
   )
 }
 
-function Lives({ lives, color }: { lives: number; color: string }) {
+function Lives({ lives }: { lives: number; color: string }) {
   const prev = useRef(lives)
   const [hit, setHit] = useState(false)
   useEffect(() => {
@@ -404,7 +404,7 @@ function Lives({ lives, color }: { lives: number; color: string }) {
   return (
     <span className={cn("lives", hit && "is-hit")} aria-label={`Знамени: ${lives}`}>
       {[0, 1].map((index) => (
-        <i key={index} style={index < lives ? { background: color } : undefined} />
+        <i key={index} className={index < lives ? "is-lit" : undefined} />
       ))}
     </span>
   )
