@@ -179,19 +179,29 @@
   background: rgba(224, 193, 122, 0.12);
 }
 
-.war-button {
+.war-button,
+.table-foot [data-slot="button"] {
   height: 2.8rem;
   padding-inline: 1.1rem;
   border-radius: 10px;
-  border: 1px solid #b7bdc8;
-  background: linear-gradient(180deg, #5a616c, #2a2e35 55%, #171a1f);
+  border: 1px solid rgba(214, 196, 160, 0.55);
+  background:
+    linear-gradient(180deg, rgba(255, 236, 200, 0.2), rgba(0, 0, 0, 0.42)),
+    url("./button-stone.jpg") center 18% / cover;
   color: #f6f1e6;
   font-weight: 700;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 0 #07080a;
+  text-shadow: 0 1px 2px #000;
+  box-shadow: inset 0 1px 0 rgba(255, 244, 220, 0.28), 0 2px 0 #07080a;
 }
 
-.war-button:hover {
-  background: linear-gradient(180deg, #6d7582, #343943 55%, #1c2026);
+.war-button:hover,
+.table-foot [data-slot="button"]:hover {
+  filter: brightness(1.12);
+}
+
+.war-button:disabled,
+.table-foot [data-slot="button"]:disabled {
+  filter: brightness(0.72);
 }
 
 .text-button {
@@ -252,7 +262,7 @@
   grid-template-columns: 5.4rem minmax(0, 1fr);
   gap: 0.35rem;
   align-items: center;
-  min-height: 5.2rem;
+  min-height: 7.8rem;
   padding: 0.2rem 0.35rem;
   border: 0;
   border-radius: 10px;
@@ -283,10 +293,27 @@
 
 .row-cards {
   display: flex;
-  gap: 0.35rem;
-  overflow-x: auto;
-  align-items: center;
-  min-height: 4.6rem;
+  align-items: flex-end;
+  overflow: hidden;
+  min-height: 7.6rem;
+  --card-w: 5.2rem;
+  --step: 5.7rem;
+}
+
+.row-cards .card-slot {
+  position: relative;
+  z-index: var(--i);
+  flex: none;
+  margin-right: calc(var(--step) - var(--card-w));
+}
+
+.row-cards .card-slot:last-child {
+  margin-right: 0;
+}
+
+.row-cards .card-slot:hover,
+.row-cards .card-slot:focus-within {
+  z-index: 8;
 }
 
 .row-empty {
@@ -369,8 +396,8 @@
 }
 
 .card-board {
-  width: 3.45rem;
-  height: 5rem;
+  width: 5.2rem;
+  height: 7.5rem;
 }
 
 .card-art {
@@ -621,9 +648,6 @@
 }
 
 .table-foot [data-slot="button"]:not(.war-button) {
-  border-color: rgba(186, 192, 202, 0.45);
-  border-radius: 10px;
-  background: rgba(8, 10, 14, 0.62);
   color: #f4efe6;
 }
 
@@ -689,6 +713,7 @@
   justify-content: center;
   padding: 1rem;
   background: rgba(8, 10, 8, 0.72);
+  pointer-events: none;
   animation: veil-in 180ms ease;
 }
 
@@ -783,11 +808,12 @@
 
 @media (max-height: 860px) {
   .card-board {
-    width: 3.05rem;
-    height: 4.4rem;
+    width: 4.6rem;
+    height: 6.6rem;
   }
-  .row-plate {
-    min-height: 4.7rem;
+  .row-plate,
+  .row-cards {
+    min-height: 6.8rem;
   }
 }
 
@@ -983,7 +1009,7 @@
 
   .row-plate {
     grid-template-columns: 4.2rem minmax(0, 1fr);
-    min-height: 4.15rem;
+    min-height: 6.2rem;
     gap: 0.2rem;
     padding: 0.1rem 0.2rem;
   }
@@ -1007,13 +1033,12 @@
   }
 
   .row-cards {
-    min-height: 4.15rem;
-    gap: 0.28rem;
+    min-height: 6rem;
   }
 
   .card-board {
-    width: 3rem;
-    height: 4.15rem;
+    width: 4.15rem;
+    height: 6rem;
   }
 
   .card-board .card-name {

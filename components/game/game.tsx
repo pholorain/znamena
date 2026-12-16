@@ -164,6 +164,14 @@ function Table({
 }) {
   const [look, setLook] = useState<string | null>(null)
   const [lens, setLens] = useState<string | null>(null)
+  const showCard = (id: string) => {
+    setLook(id)
+    setLens(id)
+  }
+  const hideCard = () => {
+    setLook(null)
+    setLens(null)
+  }
   const [pile, setPile] = useState(false)
   const tableRef = useRef<HTMLElement>(null)
   const handRef = useRef<HTMLDivElement>(null)
@@ -240,7 +248,7 @@ function Table({
         <div className="arena">
           <div className="arena-half is-far">
             {ENEMY_ROWS.map((row) => (
-              <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={setLook} onHold={setLens} onAct={act} />
+              <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
             ))}
           </div>
           <aside className="tally">
@@ -250,7 +258,7 @@ function Table({
           </aside>
           <div className="arena-half is-near">
             {ROWS.map((row) => (
-              <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={setLook} onHold={setLens} onAct={act} />
+              <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
             ))}
           </div>
         </div>
@@ -266,7 +274,7 @@ function Table({
         />
       </div>
 
-      <ChoiceBar state={match} onAct={act} onInspect={setLook} onHold={setLens} />
+      <ChoiceBar state={match} onAct={act} onInspect={showCard} onHold={showCard} onRelease={hideCard} />
       <footer className="table-foot flex flex-wrap items-center gap-2">
         {match.phase === "mulligan" ? (
           <Button className="war-button" data-testid="confirm-mulligan" onClick={() => act({ type: "confirm-mulligan" })}>
@@ -315,8 +323,9 @@ function Table({
               size="hand"
               lifted={match.mulligan.includes(card.instanceId)}
               testId={`hand-${card.instanceId}`}
-              onInspect={() => setLook(card.defId)}
-              onHold={() => setLens(card.defId)}
+              onInspect={() => showCard(card.defId)}
+              onHold={() => showCard(card.defId)}
+              onRelease={hideCard}
               onClick={() => {
                 if (match.phase === "mulligan") act({ type: "toggle-mulligan", instanceId: card.instanceId })
                 else if (yourTurn) act({ type: "play", instanceId: card.instanceId })
@@ -342,8 +351,8 @@ function Table({
       </div>
       </div>
 
-      <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={setLook} onHold={setLens} />
-      {lens ? <CardLens defId={lens} onClose={() => setLens(null)} /> : null}
+      <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={showCard} onHold={showCard} onRelease={hideCard} />
+      {lens ? <CardLens defId={lens} onClose={hideCard} /> : null}
       <p className="sr-only" aria-live="polite">
         {match.log[0]}
       </p>
@@ -437,12 +446,35 @@ function WeatherPills({ state }: { state: GameState }) {
   )
 }
 
+function usePackedRow(count: number) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const row = ref.current
+    if (!row) return
+    const fit = () => {
+      const card = row.querySelector<HTMLElement>(".card-board")
+      const n = row.querySelectorAll(".card-slot").length
+      const cardW = card?.offsetWidth ?? 0
+      const fitted = n <= 1 ? cardW : (row.clientWidth - cardW) / Math.max(n - 1, 1)
+      const step = n <= 1 ? cardW : Math.min(cardW + 8, Math.max(18, fitted))
+      row.style.setProperty("--step", `${step}px`)
+      row.style.setProperty("--card-w", `${Math.max(cardW, 1)}px`)
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [count])
+  return ref
+}
+
 function BattleRow({
   state,
   side,
   row,
   onInspect,
   onHold,
+  onRelease,
   onAct,
 }: {
   state: GameState
@@ -450,6 +482,7 @@ function BattleRow({
   row: RowId
   onInspect: (id: string) => void
   onHold: (id: string) => void
+  onRelease: () => void
   onAct: (action: Action) => void
 }) {
   const pending = state.pending
@@ -460,6 +493,7 @@ function BattleRow({
     !state.rows.player[row].horn
   const weatherClass = state.weather[row] ? (row === "field" ? "is-frost" : "is-rain") : ""
   const cards = state.rows[side][row].cards
+  const rowRef = usePackedRow(cards.length)
 
   return (
     <div
@@ -477,13 +511,13 @@ function BattleRow({
         <RowPower value={rowPower(state, side, row)} />
         {state.rows[side][row].horn ? <span className="row-horn text-[0.68rem] text-[var(--brass)]">рог</span> : null}
       </div>
-      <div className="row-cards">
+      <div className="row-cards" ref={rowRef}>
         {cards.length === 0 ? <span className="row-empty">пусто</span> : null}
-        {cards.map((card) => {
+        {cards.map((card, index) => {
           const decoyHot =
             pending?.kind === "decoy" && side === "player" && card.owner === "player" && isReviveable(defOf(card.defId))
           return (
-            <span key={card.instanceId} className="card-slot" data-card={card.instanceId} data-where="board" data-owner={side}>
+            <span key={card.instanceId} className="card-slot" data-card={card.instanceId} data-where="board" data-owner={side} style={{ ["--i" as string]: index }}>
               <CardFace
                 defId={card.defId}
                 power={cardPower(state, side, row, card)}
@@ -491,6 +525,7 @@ function BattleRow({
                 hot={Boolean(decoyHot)}
                 onInspect={() => onInspect(card.defId)}
                 onHold={() => onHold(card.defId)}
+                onRelease={onRelease}
                 onClick={
                   decoyHot
                     ? () => onAct({ type: "pick-card", instanceId: card.instanceId })
@@ -510,11 +545,13 @@ function ChoiceBar({
   onAct,
   onInspect,
   onHold,
+  onRelease,
 }: {
   state: GameState
   onAct: (action: Action) => void
   onInspect: (id: string) => void
   onHold: (id: string) => void
+  onRelease: () => void
 }) {
   const pending = state.pending
   if (!pending || state.turn !== "player") return null
@@ -537,6 +574,7 @@ function ChoiceBar({
             hot
             onInspect={() => onInspect(card.defId)}
             onHold={() => onHold(card.defId)}
+            onRelease={onRelease}
             onClick={() => onAct({ type: "pick-card", instanceId: card.instanceId })}
           />
         </span>
@@ -548,6 +586,7 @@ function ChoiceBar({
           hot
           onInspect={() => onInspect(card.defId)}
           onHold={() => onHold(card.defId)}
+          onRelease={onRelease}
           onClick={() => onAct({ type: "pick-weather", defId: card.defId })}
         />
       ))}
@@ -700,9 +739,6 @@ function CardLens({ defId, onClose }: { defId: string; onClose: () => void }) {
           {marks.length ? <p className="lens-tags">{marks.join(" · ")}</p> : null}
           <p className="lens-flavor">{card.flavor}</p>
           <p>{describe(card)}</p>
-          <button type="button" className="text-button" onClick={onClose}>
-            Закрыть
-          </button>
         </div>
       </article>
     </div>
@@ -747,12 +783,14 @@ function DiscardDialog({
   state,
   onInspect,
   onHold,
+  onRelease,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   state: GameState
   onInspect: (id: string) => void
   onHold: (id: string) => void
+  onRelease: () => void
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -762,8 +800,8 @@ function DiscardDialog({
           <DialogDescription>Сыгранные карты. Лекарь и эдикт берут отсюда.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Pile title="Ваш" cards={state.player.discard} onInspect={onInspect} onHold={onHold} />
-          <Pile title={FACTIONS[state.opponent.faction].name} cards={state.opponent.discard} onInspect={onInspect} onHold={onHold} />
+          <Pile title="Ваш" cards={state.player.discard} onInspect={onInspect} onHold={onHold} onRelease={onRelease} />
+          <Pile title={FACTIONS[state.opponent.faction].name} cards={state.opponent.discard} onInspect={onInspect} onHold={onHold} onRelease={onRelease} />
         </div>
       </DialogContent>
     </Dialog>
@@ -775,11 +813,13 @@ function Pile({
   cards,
   onInspect,
   onHold,
+  onRelease,
 }: {
   title: string
   cards: GameState["player"]["discard"]
   onInspect: (id: string) => void
   onHold: (id: string) => void
+  onRelease: () => void
 }) {
   return (
     <section>
@@ -787,7 +827,7 @@ function Pile({
       {cards.length === 0 ? <p className="text-sm text-muted-foreground">Пока пусто.</p> : null}
       <div className="flex flex-wrap gap-2">
         {cards.map((card) => (
-          <CardFace key={card.instanceId} defId={card.defId} onInspect={() => onInspect(card.defId)} onHold={() => onHold(card.defId)} />
+          <CardFace key={card.instanceId} defId={card.defId} onInspect={() => onInspect(card.defId)} onHold={() => onHold(card.defId)} onRelease={onRelease} />
         ))}
       </div>
     </section>

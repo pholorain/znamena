@@ -17,6 +17,7 @@ export function CardFace({
   onClick,
   onInspect,
   onHold,
+  onRelease,
   testId,
 }: {
   defId: string
@@ -28,6 +29,7 @@ export function CardFace({
   onClick?: () => void
   onInspect?: () => void
   onHold?: () => void
+  onRelease?: () => void
   testId?: string
 }) {
   const card = defOf(defId)
@@ -61,16 +63,27 @@ export function CardFace({
         held.current = false
         origin.current = { x: event.clientX, y: event.clientY }
         clearTimer()
+        event.currentTarget.setPointerCapture(event.pointerId)
         timer.current = window.setTimeout(() => {
           held.current = true
+          onInspect?.()
           onHold()
-        }, 380)
+        }, 280)
       }}
       onPointerMove={(event) => {
         if (Math.hypot(event.clientX - origin.current.x, event.clientY - origin.current.y) > 12) clearTimer()
       }}
-      onPointerUp={clearTimer}
-      onPointerCancel={clearTimer}
+      onPointerUp={(event) => {
+        clearTimer()
+        if (held.current) onRelease?.()
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId)
+        }
+      }}
+      onPointerCancel={() => {
+        clearTimer()
+        if (held.current) onRelease?.()
+      }}
       onContextMenu={(event) => event.preventDefault()}
       onClick={() => {
         if (held.current) {
@@ -79,8 +92,6 @@ export function CardFace({
         }
         onClick?.()
       }}
-      onMouseEnter={onInspect}
-      onFocus={onInspect}
     >
       <img src={portraitFor(card.faction, card.mark).src} alt="" className="card-art" draggable={false} />
       <PowerGem key={shown} value={shown} faction={card.faction} />
