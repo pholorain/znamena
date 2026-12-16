@@ -245,8 +245,8 @@ function Table({
         />
       </div>
 
+      <section className="stone-table">
       <ChoiceBar state={match} onAct={act} onInspect={setLook} onHold={setLens} />
-
       <p className="look-line">
         {looked ? (
           <>
@@ -301,6 +301,7 @@ function Table({
           </button>
         ) : null}
       </footer>
+      </section>
 
       <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={setLook} onHold={setLens} />
       {lens ? <CardLens defId={lens} onClose={() => setLens(null)} /> : null}
