@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useCardMotions } from "@/components/game/motion"
 import { CardBack, CardFace } from "@/components/game/card-face"
 import { HERO, SCENE, STAGE_SHORT } from "@/components/game/stages"
@@ -37,12 +37,14 @@ import {
   sidePower,
   weatherChoices,
 } from "@/lib/engine"
+import { bindSoundUnlock, isMuted, play, subscribeMute, toggleMuted, voice } from "@/lib/sound"
 import type { Action, FactionId, GameState, RowId, Side } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const ENEMY_ROWS: RowId[] = ["siege", "field"]
 
 export function Game() {
+  useEffect(() => bindSoundUnlock(), [])
   const [faction, setFaction] = useState<FactionId>("north")
   const [leaderId, setLeaderId] = useState("north-banner")
   const [match, setMatch] = useState<GameState | null>(null)
@@ -102,7 +104,10 @@ function Menu({
       <div className="stage-shade" />
       <header className="stage-nav">
         <span className="stage-brand">Знамёна</span>
-        <RulesDialog />
+        <span className="stage-tools">
+          <SoundToggle />
+          <RulesDialog />
+        </span>
       </header>
       <nav className="stage-list" aria-label="Знамя">
         {(Object.keys(FACTIONS) as FactionId[]).map((id) => (
@@ -111,7 +116,10 @@ function Menu({
             type="button"
             className={cn(faction === id && "is-on")}
             data-testid={`faction-${id}`}
-            onClick={() => onFaction(id)}
+            onClick={() => {
+              play("menu")
+              onFaction(id)
+            }}
           >
             {STAGE_SHORT[id]}
           </button>
@@ -135,7 +143,7 @@ function Menu({
             </button>
           ))}
         </div>
-        <Button className="war-button" data-testid="start-match" onClick={onStart}>
+        <Button className="war-button" data-testid="start-match" onClick={() => { play("start"); onStart() }}>
           К бою
         </Button>
       </section>
@@ -167,6 +175,7 @@ function Table({
   const [pile, setPile] = useState(false)
   const [foePass, setFoePass] = useState<string | null>(null)
   const logHead = useRef<string | null>(null)
+  const phaseHeard = useRef<GameState["phase"] | null>(null)
   const tableRef = useRef<HTMLElement>(null)
   const handRef = useRef<HTMLDivElement>(null)
   useCardMotions(tableRef, layoutKey(match))
@@ -203,11 +212,18 @@ function Table({
     const added = cut === -1 ? match.log : match.log.slice(0, cut)
     logHead.current = head
     const line = added.find((entry) => entry.includes("пасует") && !entry.startsWith("Вы"))
-    if (!line) return
-    setFoePass(line.replace(/\s*пасует\.?$/, ""))
-    const timer = window.setTimeout(() => setFoePass(null), 2400)
-    return () => window.clearTimeout(timer)
-  }, [match.log])
+    if (line) {
+      setFoePass(line.replace(/\s*пасует\.?$/, ""))
+      window.setTimeout(() => setFoePass(null), 2400)
+    }
+    const ended = match.phase === "match-end" && phaseHeard.current !== "match-end"
+    phaseHeard.current = match.phase
+    if (ended) {
+      play(match.matchWinner === "player" ? "match-win" : "match-loss")
+      return
+    }
+    for (const entry of [...added].reverse()) voice(entry)
+  }, [match])
 
   useEffect(() => {
     if (match.phase !== "play" || match.turn !== "opponent") return
@@ -270,6 +286,7 @@ function Table({
           Сброс {match.player.discard.length}/{match.opponent.discard.length}
         </Button>
         <RulesDialog />
+        <SoundToggle />
         {match.phase !== "match-end" ? (
           <button type="button" className="text-button ml-auto" onClick={() => act({ type: "resign" })}>
             Сдаться
@@ -360,7 +377,10 @@ function Table({
               onHold={() => showCard(card.defId)}
               onRelease={hideCard}
               onClick={() => {
-                if (match.phase === "mulligan") act({ type: "toggle-mulligan", instanceId: card.instanceId })
+                if (match.phase === "mulligan") {
+                  play("tap")
+                  act({ type: "toggle-mulligan", instanceId: card.instanceId })
+                }
                 else if (yourTurn) act({ type: "play", instanceId: card.instanceId })
               }}
             />
@@ -757,6 +777,24 @@ function CardLens({ defId, onClose }: { defId: string; onClose: () => void }) {
         </div>
       </article>
     </div>
+  )
+}
+
+function SoundToggle() {
+  const quiet = useSyncExternalStore(subscribeMute, isMuted, () => false)
+  return (
+    <button
+      type="button"
+      className="text-button"
+      data-testid="sound-toggle"
+      aria-pressed={quiet}
+      onClick={() => {
+        const next = toggleMuted()
+        if (!next) play("tap")
+      }}
+    >
+      {quiet ? "Тихо" : "Звук"}
+    </button>
   )
 }
 

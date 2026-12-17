@@ -1,11 +1,16 @@
 package io.github.pholorain.znamena;
 
+import android.content.Context;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -65,6 +70,7 @@ public class MainActivity extends ComponentActivity {
         webView.setLongClickable(false);
         webView.setHapticFeedbackEnabled(false);
         webView.setOnLongClickListener(view -> true);
+        webView.addJavascriptInterface(new Haptics(this), "ZnamenaNative");
 
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -127,5 +133,64 @@ public class MainActivity extends ComponentActivity {
             webView = null;
         }
         super.onDestroy();
+    }
+
+    static final class Haptics {
+        private final Vibrator vibrator;
+
+        Haptics(Context context) {
+            if (Build.VERSION.SDK_INT >= 31) {
+                VibratorManager manager = (VibratorManager) context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                vibrator = manager == null ? null : manager.getDefaultVibrator();
+            } else {
+                vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+            }
+        }
+
+        @JavascriptInterface
+        public void haptic(String kind) {
+            if (vibrator == null || !vibrator.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= 26) pulse(kind);
+            else legacy(kind);
+        }
+
+        private void legacy(String kind) {
+            long millis = 12;
+            if ("play".equals(kind) || "round_win".equals(kind)) millis = 20;
+            else if ("heavy".equals(kind) || "round_loss".equals(kind)) millis = 32;
+            vibrator.vibrate(millis);
+        }
+
+        private void pulse(String kind) {
+            if ("round_win".equals(kind)) {
+                vibrator.vibrate(VibrationEffect.createWaveform(new long[] {0, 16, 64, 26}, new int[] {0, 40, 0, 80}, -1));
+                return;
+            }
+            if ("round_loss".equals(kind)) {
+                vibrator.vibrate(VibrationEffect.createWaveform(new long[] {0, 36, 48, 28}, new int[] {0, 90, 0, 60}, -1));
+                return;
+            }
+            int millis = 12;
+            int amplitude = 40;
+            int effect = VibrationEffect.EFFECT_TICK;
+            if ("play".equals(kind)) {
+                millis = 18;
+                amplitude = 80;
+                effect = VibrationEffect.EFFECT_CLICK;
+            } else if ("heavy".equals(kind)) {
+                millis = 28;
+                amplitude = 140;
+                effect = VibrationEffect.EFFECT_HEAVY_CLICK;
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                try {
+                    vibrator.vibrate(VibrationEffect.createPredefined(effect));
+                    return;
+                } catch (RuntimeException ignored) {
+                    /* this device has no predefined effect */
+                }
+            }
+            vibrator.vibrate(VibrationEffect.createOneShot(millis, amplitude));
+        }
     }
 }
