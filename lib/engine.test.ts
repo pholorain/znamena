@@ -23,6 +23,15 @@ test("decks are full and every card exists", () => {
   }
 })
 
+test("a custom deck replaces only the player's cards", () => {
+  const custom = DECKS.north.slice(0, 16)
+  const state = createMatch("north", "north-banner", 3, custom)
+  assert.equal(state.player.hand.length + state.player.deck.length, 16)
+  assert.equal(state.opponent.hand.length + state.opponent.deck.length, 25)
+  const fallback = createMatch("north", "north-banner", 3, ["missing-card"])
+  assert.equal(fallback.player.hand.length + fallback.player.deck.length, 25)
+})
+
 test("bond, weather and horn stack in that order, heroes ignore them", () => {
   let state = fresh()
   state = give(state, "player", "field", "north-pike")

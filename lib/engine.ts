@@ -1,4 +1,5 @@
 import {
+  CARD_MAP,
   DECKS,
   FACTIONS,
   LEADERS,
@@ -732,10 +733,13 @@ function toggleMulligan(state: GameState, instanceId: string): GameState {
   return { ...state, mulligan: [...state.mulligan, instanceId] }
 }
 
-function buildDeck(state: GameState, side: Side): GameState {
+function buildDeck(state: GameState, side: Side, custom?: readonly string[]): GameState {
   let next = state
   const cards: CardRef[] = []
-  for (const id of DECKS[state[side].faction]) {
+  const fallback = DECKS[state[side].faction]
+  const clean = custom?.filter((id) => Boolean(CARD_MAP[id])) ?? []
+  const list = side === "player" && clean.length >= 15 ? clean : fallback
+  for (const id of list) {
     const minted = mint(next, id, side)
     next = minted.state
     cards.push(minted.card)
@@ -752,7 +756,7 @@ function buildDeck(state: GameState, side: Side): GameState {
   }
 }
 
-export function createMatch(faction: FactionId, leaderId: string, seed: number): GameState {
+export function createMatch(faction: FactionId, leaderId: string, seed: number, deck?: readonly string[]): GameState {
   const ownLeaders = leadersOf(faction)
   const leader = ownLeaders.some(item => item.id === leaderId) ? leaderId : ownLeaders[0]!.id
   let state = baseState(seed >>> 0)
@@ -775,7 +779,7 @@ export function createMatch(faction: FactionId, leaderId: string, seed: number):
     rows: emptyRows(),
     log: [],
   }
-  state = buildDeck(state, "player")
+  state = buildDeck(state, "player", deck)
   state = buildDeck(state, "opponent")
   state = log(state, `${FACTIONS[faction].name} против ${FACTIONS[foeFaction].name}.`)
   return { ...state, seq: 1 }

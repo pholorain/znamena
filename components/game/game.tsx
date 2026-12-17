@@ -3,7 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useCardMotions } from "@/components/game/motion"
 import { CardBack, CardFace } from "@/components/game/card-face"
-import { HERO, SCENE, STAGE_SHORT } from "@/components/game/stages"
+import { Hub } from "@/components/game/hub"
+import { HERO, STAGE_SHORT } from "@/components/game/stages"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -24,8 +25,8 @@ import {
   tags,
   isReviveable,
   leaderById,
-  leadersOf,
 } from "@/lib/catalog"
+import { loadLoadout } from "@/lib/deck"
 import {
   applyAction,
   cardPower,
@@ -45,30 +46,22 @@ const ENEMY_ROWS: RowId[] = ["siege", "field"]
 
 export function Game() {
   useEffect(() => bindSoundUnlock(), [])
-  const [faction, setFaction] = useState<FactionId>("north")
-  const [leaderId, setLeaderId] = useState("north-banner")
   const [match, setMatch] = useState<GameState | null>(null)
 
-  function begin(nextFaction = faction, nextLeader = leaderId) {
-    setFaction(nextFaction)
-    setLeaderId(nextLeader)
-    setMatch(createMatch(nextFaction, nextLeader, Math.floor(Math.random() * 1_000_000_000)))
+  function begin(nextFaction: FactionId, nextLeader: string, deck?: string[]) {
+    setMatch(createMatch(nextFaction, nextLeader, Math.floor(Math.random() * 1_000_000_000), deck))
   }
 
   if (!match) {
     return (
-      <Menu
-        faction={faction}
-        leaderId={leaderId}
-        onFaction={(id) => {
-          setFaction(id)
-          setLeaderId(leadersOf(id)[0]!.id)
-        }}
-        onLeader={(factionId, id) => {
-          setFaction(factionId)
-          setLeaderId(id)
-        }}
-        onStart={() => begin()}
+      <Hub
+        tools={
+          <>
+            <SoundToggle />
+            <RulesDialog />
+          </>
+        }
+        onStart={(nextFaction, nextLeader, deck) => begin(nextFaction, nextLeader, deck)}
       />
     )
   }
@@ -77,77 +70,9 @@ export function Game() {
     <Table
       match={match}
       setMatch={setMatch}
-      onRematch={() => begin(match.player.faction, match.player.leaderId)}
+      onRematch={() => begin(match.player.faction, match.player.leaderId, loadLoadout().decks[match.player.faction])}
       onMenu={() => setMatch(null)}
     />
-  )
-}
-
-function Menu({
-  faction,
-  leaderId,
-  onFaction,
-  onLeader,
-  onStart,
-}: {
-  faction: FactionId
-  leaderId: string
-  onFaction: (id: FactionId) => void
-  onLeader: (factionId: FactionId, id: string) => void
-  onStart: () => void
-}) {
-  const side = FACTIONS[faction]
-  return (
-    <main className="stage">
-      <img key={`${faction}-scene`} src={SCENE[faction].src} alt="" className="stage-scene" />
-      <img key={`${faction}-hero`} src={HERO[faction].src} alt="" className="stage-hero" />
-      <div className="stage-shade" />
-      <header className="stage-nav">
-        <span className="stage-brand">Знамёна</span>
-        <span className="stage-tools">
-          <SoundToggle />
-          <RulesDialog />
-        </span>
-      </header>
-      <nav className="stage-list" aria-label="Знамя">
-        {(Object.keys(FACTIONS) as FactionId[]).map((id) => (
-          <button
-            key={id}
-            type="button"
-            className={cn(faction === id && "is-on")}
-            data-testid={`faction-${id}`}
-            onClick={() => {
-              play("menu")
-              onFaction(id)
-            }}
-          >
-            {STAGE_SHORT[id]}
-          </button>
-        ))}
-      </nav>
-      <section className="stage-copy">
-        <p className="stage-quote">«{side.epithet}»</p>
-        <h1>{side.name}</h1>
-        <p className="stage-passive">{side.passive}</p>
-        <div className="stage-leaders">
-          {leadersOf(faction).map((leader) => (
-            <button
-              key={leader.id}
-              type="button"
-              className={cn("leader-pick", leaderId === leader.id && "is-on")}
-              aria-pressed={leaderId === leader.id}
-              onClick={() => onLeader(faction, leader.id)}
-            >
-              <span className="block">{leader.name}</span>
-              <span className="leader-text">{leader.text}</span>
-            </button>
-          ))}
-        </div>
-        <Button className="war-button" data-testid="start-match" onClick={() => { play("start"); onStart() }}>
-          К бою
-        </Button>
-      </section>
-    </main>
   )
 }
 
