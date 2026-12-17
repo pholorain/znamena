@@ -9,7 +9,7 @@ import shopIcon from "../../app/menu/icon-shop.png"
 import { CardFace } from "@/components/game/card-face"
 import { HERO, SCENE, STAGE_SHORT } from "@/components/game/stages"
 import { Button } from "@/components/ui/button"
-import { DECKS, FACTIONS, defOf, isUnit, leadersOf } from "@/lib/catalog"
+import { DECKS, FACTIONS, defOf, describe, isUnit, leadersOf, rarityLine } from "@/lib/catalog"
 import {
   addCard,
   canAdd,
@@ -171,7 +171,7 @@ function BattleHub({
         <h1>{FACTIONS[faction].name}</h1>
         <p className="hub-leader">{leaderName}</p>
         <Button className="war-button hub-go" data-testid="start-match" disabled={!ready} onClick={onStart}>
-          В бой
+          ◆ В бой
         </Button>
       </div>
     </section>
@@ -197,23 +197,26 @@ function DeckBuilder({
   onRemove: (id: string) => void
   onReset: () => void
 }) {
+  const [focus, setFocus] = useState<string | null>(null)
   const sum = tally(deck)
   const leader = leadersOf(faction).find((item) => item.id === leaderId) ?? leadersOf(faction)[0]!
   const counts = new Map<string, number>()
   for (const id of deck) counts.set(id, (counts.get(id) ?? 0) + 1)
+  const looked = focus ? defOf(focus) : null
+  const lookedCount = focus ? counts.get(focus) ?? 0 : 0
 
   return (
     <section className="hub-page">
       <header className="deck-head">
         <div>
-          <p className="hub-kicker">Сборка колоды</p>
+          <p className="hub-kicker">◆ Колода</p>
           <h1>{FACTIONS[faction].name}</h1>
         </div>
         <p className="deck-sum">
           {sum.cards}/25 · отряды {sum.units} · сила {sum.power}
         </p>
         <button type="button" className="text-button" onClick={onReset}>
-          Сбросить
+          ◆ Сбросить
         </button>
       </header>
       <div className="deck-factions" role="tablist" aria-label="Знамя">
@@ -238,25 +241,40 @@ function DeckBuilder({
             aria-pressed={item.id === leader.id}
             onClick={() => onLeader(item.id)}
           >
-            <span className="block">{item.name}</span>
+            <span className="block">{item.id === leader.id ? "◆" : "◇"} {item.name}</span>
             <span className="leader-text">{item.text}</span>
           </button>
         ))}
       </div>
+      <VoidCard
+        defId={looked?.id ?? null}
+        count={lookedCount}
+        canAdd={Boolean(focus && canAdd(deck, focus))}
+        canRemove={Boolean(focus && canRemove(deck, focus))}
+        onAdd={() => {
+          if (!focus || !canAdd(deck, focus)) return
+          play("tap")
+          onAdd(focus)
+        }}
+        onRemove={() => {
+          if (!focus || !canRemove(deck, focus)) return
+          play("tap")
+          onRemove(focus)
+        }}
+      />
       <p className="deck-rule">Не меньше 15 карт и 10 отрядов. Одинаковых отрядов — до трёх, особых — по одной.</p>
       <div className="deck-scroll">
         <section>
           <h2>В колоде</h2>
           <div className="deck-grid">
             {[...counts.entries()].map(([id, count]) => (
-              <div key={id} className={cn("deck-tile", !canRemove(deck, id) && "is-locked")}>
+              <div key={id} className={cn("deck-tile", focus === id && "is-on", !canRemove(deck, id) && "is-locked")}>
                 <CardFace
                   defId={id}
                   size="board"
                   onClick={() => {
-                    if (!canRemove(deck, id)) return
                     play("tap")
-                    onRemove(id)
+                    setFocus(id)
                   }}
                 />
                 <i>×{count}</i>
@@ -270,17 +288,16 @@ function DeckBuilder({
             {poolOf(faction).map((card) => {
               const count = counts.get(card.id) ?? 0
               return (
-                <div key={card.id} className={cn("deck-tile", !canAdd(deck, card.id) && "is-full")}>
+                <div key={card.id} className={cn("deck-tile", focus === card.id && "is-on", !canAdd(deck, card.id) && "is-full")}>
                   <CardFace
                     defId={card.id}
                     size="board"
                     onClick={() => {
-                      if (!canAdd(deck, card.id)) return
                       play("tap")
-                      onAdd(card.id)
+                      setFocus(card.id)
                     }}
                   />
-                  <i>{count > 0 ? `×${count}` : isUnit(defOf(card.id)) ? "отряд" : "особая"}</i>
+                  <i>{count > 0 ? `×${count}` : isUnit(card) ? "отряд" : "особая"}</i>
                 </div>
               )
             })}
@@ -291,13 +308,60 @@ function DeckBuilder({
   )
 }
 
+function VoidCard({
+  defId,
+  count,
+  canAdd: allowAdd,
+  canRemove: allowRemove,
+  onAdd,
+  onRemove,
+}: {
+  defId: string | null
+  count: number
+  canAdd: boolean
+  canRemove: boolean
+  onAdd: () => void
+  onRemove: () => void
+}) {
+  if (!defId) {
+    return (
+      <article className="void-card" data-testid="void-card">
+        <p className="void-rarity">Карта</p>
+        <h2>Выберите карту</h2>
+        <p className="void-lore">Нажмите отряд в колоде или среди доступных.</p>
+      </article>
+    )
+  }
+  const card = defOf(defId)
+  const legendary = Boolean(card.hero) || !isUnit(card)
+  const power = Math.max(0, Math.min(10, card.power))
+  return (
+    <article className={cn("void-card", legendary && "is-legend")} data-testid="void-card">
+      <p className="void-rarity">{rarityLine(card)}</p>
+      <h2>{card.name}</h2>
+      <p className="void-lore">{card.flavor}</p>
+      <div className="void-stats">
+        <b>{card.power === 0 ? "–" : card.power}</b>
+        <span>сила</span>
+        <span>×{count}</span>
+      </div>
+      <div className="void-bar" aria-hidden><i style={{ width: `${power * 10}%` }} /></div>
+      <p className="void-perk">{describe(card) || card.flavor}</p>
+      <div className="void-actions">
+        <button type="button" disabled={!allowAdd} onClick={onAdd}>◆ Добавить</button>
+        <button type="button" disabled={!allowRemove} onClick={onRemove}>◆ Убрать</button>
+      </div>
+    </article>
+  )
+}
+
 function Placeholder({ title, note, mark }: { title: string; note: string; mark: "chest" | "banner" | "shield" }) {
   return (
     <section className="hub-page hub-soon">
       <DockIcon kind={mark === "chest" ? "shop" : mark === "banner" ? "events" : "clan"} />
       <h1>{title}</h1>
       <p>{note}</p>
-      {title === "Магазин" ? null : <p className="hub-kicker">Скоро</p>}
+      <p className="hub-kicker">◆ Скоро</p>
     </section>
   )
 }

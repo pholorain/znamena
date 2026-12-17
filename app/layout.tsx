@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Manrope, Oswald } from "next/font/google";
 import "./globals.css";
 import "./horizon.css";
+import "./ink.css";
 
 const display = Cormorant_Garamond({
   subsets: ["cyrillic", "latin"],

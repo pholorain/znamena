@@ -190,6 +190,13 @@ export function isReviveable(card: CardDef): boolean {
   return isUnit(card) && !card.hero
 }
 
+export function rarityLine(card: CardDef): string {
+  const kind = card.hero ? "Герой" : card.row === "special" ? "Особая" : "Отряд"
+  const place =
+    card.row === "field" ? "Ближний бой" : card.row === "siege" ? "Осада" : tags(card)[0] ?? "Нейтральная"
+  return `${kind} · ${place}`
+}
+
 export function tags(card: CardDef): string[] {
   const out: string[] = []
   if (card.hero) out.push("герой")

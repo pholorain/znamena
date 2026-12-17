@@ -23,6 +23,7 @@ import {
   RULES,
   defOf,
   describe,
+  rarityLine,
   tags,
   isReviveable,
   leaderById,
@@ -130,7 +131,8 @@ function Table({
     setLook(id)
     setLens(id)
   }
-  const hideCard = () => {
+  const hidePeek = () => setLook(null)
+  const closeLens = () => {
     setLook(null)
     setLens(null)
   }
@@ -251,7 +253,7 @@ function Table({
         <SoundToggle />
         {match.phase !== "match-end" ? (
           <button type="button" className="text-button resign-seal" onClick={() => act({ type: "resign" })}>
-            Сдаться
+            ◆ Сдаться
           </button>
         ) : null}
       </footer>
@@ -269,12 +271,12 @@ function Table({
         <div className="yard-rows">
           <div className="arena-half is-far">
             {ENEMY_ROWS.map((row) => (
-              <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
+              <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={showCard} onHold={showCard} onRelease={hidePeek} onAct={act} />
             ))}
           </div>
           <div className="arena-half is-near">
             {ROWS.map((row) => (
-              <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
+              <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={showCard} onHold={showCard} onRelease={hidePeek} onAct={act} />
             ))}
           </div>
         </div>
@@ -313,15 +315,15 @@ function Table({
       </div>
       {match.phase === "mulligan" ? (
         <Button className="seat-pass" data-testid="confirm-mulligan" onClick={() => act({ type: "confirm-mulligan" })}>
-          В бой
+          ◆ В бой
         </Button>
       ) : (
         <Button className="seat-pass" data-testid="pass" disabled={!yourTurn} onClick={() => act({ type: "pass" })}>
-          Пас
+          ◆ Пас
         </Button>
       )}
 
-      <ChoiceBar state={match} onAct={act} onInspect={showCard} onHold={showCard} onRelease={hideCard} />
+      <ChoiceBar state={match} onAct={act} onInspect={showCard} onHold={showCard} onRelease={hidePeek} />
       {looked ? (
         <p className="look-line">
           <span className="text-[var(--ivory)]">{looked.name}. </span>
@@ -345,7 +347,7 @@ function Table({
               testId={`hand-${card.instanceId}`}
               onInspect={() => showCard(card.defId)}
               onHold={() => showCard(card.defId)}
-              onRelease={hideCard}
+              onRelease={hidePeek}
               onClick={() => {
                 if (match.phase === "mulligan") {
                   play("tap")
@@ -374,8 +376,8 @@ function Table({
         )}
       </div>
 
-      <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={showCard} onHold={showCard} onRelease={hideCard} />
-      {lens ? <CardLens defId={lens} onClose={hideCard} /> : null}
+      <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={showCard} onHold={showCard} onRelease={hidePeek} />
+      {lens ? <CardLens defId={lens} onClose={closeLens} /> : null}
       <p className="sr-only" aria-live="polite">
         {match.log[0]}
       </p>
@@ -656,10 +658,10 @@ function RoundBanner({
           <p className="mt-2 text-sm text-[var(--ivory-dim)]">Лесной Союз ходит первым только если сам так решил. Вторым обычно спокойнее.</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button className="war-button" data-testid="start-self" onClick={() => onChoose("player")}>
-              Я
+              ◆ Я
             </Button>
             <Button variant="outline" data-testid="start-foe" onClick={() => onChoose("opponent")}>
-              Соперник
+              ◆ Соперник
             </Button>
           </div>
         </div>
@@ -683,15 +685,15 @@ function RoundBanner({
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {state.phase === "round-end" ? (
             <Button className="war-button" data-testid="continue-round" onClick={onContinue}>
-              Дальше
+              ◆ Дальше
             </Button>
           ) : (
             <>
               <Button className="war-button" data-testid="rematch" onClick={onRematch}>
-                Ещё партия
+                ◆ Ещё партия
               </Button>
               <Button variant="outline" onClick={onMenu}>
-                Другое знамя
+                ◆ Другое знамя
               </Button>
             </>
           )}
@@ -734,22 +736,26 @@ function layoutKey(state: GameState) {
 function CardLens({ defId, onClose }: { defId: string; onClose: () => void }) {
   const card = defOf(defId)
   const faction = card.faction === "neutral" ? "Нейтральная" : FACTIONS[card.faction].name
-  const row = card.row === "special" ? "Особая карта" : ROW_NAME[card.row]
+  const legendary = Boolean(card.hero) || card.row === "special"
   const marks = tags(card)
+  const power = Math.max(0, Math.min(10, card.power))
 
   return (
     <div className="lens" role="dialog" aria-modal="true" aria-label={card.name} onPointerDown={onClose}>
-      <article className="lens-sheet" onPointerDown={(event) => event.stopPropagation()}>
+      <article className={cn("lens-sheet void-card", legendary && "is-legend")} onPointerDown={(event) => event.stopPropagation()}>
         <CardFace defId={defId} size="focus" />
         <div className="lens-copy">
-          <p className="wordmark text-4xl">{card.name}</p>
-          <p className="lens-stat">Сила {card.power === 0 ? "—" : card.power}</p>
-          <p>
-            {faction} · {row}
-          </p>
-          {marks.length ? <p className="lens-tags">{marks.join(" · ")}</p> : null}
-          <p className="lens-flavor">{card.flavor}</p>
-          <p>{describe(card)}</p>
+          <p className="void-rarity">{rarityLine(card)}</p>
+          <p className="wordmark void-title">{card.name}</p>
+          <p className="void-lore">{card.flavor}</p>
+          <div className="void-stats">
+            <b>{card.power === 0 ? "–" : card.power}</b>
+            <span>сила</span>
+            <span>{faction}</span>
+          </div>
+          <div className="void-bar" aria-hidden><i style={{ width: `${power * 10}%` }} /></div>
+          {marks.length ? <p className="lens-tags">{marks.map((mark) => `◆ ${mark}`).join("  ")}</p> : null}
+          <p className="void-perk">{describe(card)}</p>
         </div>
       </article>
     </div>
