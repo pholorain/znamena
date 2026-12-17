@@ -67,12 +67,29 @@ export function CardFace({
         if (!onHold) return
         origin.current = { x: event.clientX, y: event.clientY }
         clearTimer()
-        event.currentTarget.setPointerCapture(event.pointerId)
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId)
+        } catch {
+          /* synthetic or lost pointers */
+        }
         timer.current = window.setTimeout(() => {
           held.current = true
           onInspect?.()
           onHold()
-        }, 280)
+          const end = () => {
+            window.removeEventListener("pointerup", end, true)
+            window.removeEventListener("pointercancel", end, true)
+            window.removeEventListener("touchend", end, true)
+            window.removeEventListener("touchcancel", end, true)
+            window.removeEventListener("blur", end)
+            onRelease?.()
+          }
+          window.addEventListener("pointerup", end, true)
+          window.addEventListener("pointercancel", end, true)
+          window.addEventListener("touchend", end, true)
+          window.addEventListener("touchcancel", end, true)
+          window.addEventListener("blur", end)
+        }, 250)
       }}
       onPointerMove={(event) => {
         if (Math.hypot(event.clientX - origin.current.x, event.clientY - origin.current.y) > 12) clearTimer()

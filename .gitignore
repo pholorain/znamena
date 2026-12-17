@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# android webview build output
+/android-webview/.gradle/
+/android-webview/build/
+/android-webview/app/build/
+/android-webview/app/src/main/assets/
+/android-webview/local.properties
+*.apk

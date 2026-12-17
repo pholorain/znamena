@@ -1,11 +1,15 @@
 html,
 body {
   margin: 0;
+  width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+  background-color: #120c09;
 }
 
 .play-frame {
+  width: 100%;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -630,6 +634,12 @@ body::before {
   padding: 0.85rem 1.4rem 0;
 }
 
+.stage-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
 .stage-brand {
   font-family: var(--font-display), Georgia, serif;
   font-size: 1.05rem;
@@ -765,19 +775,7 @@ body::before {
   }
 }
 
-@media (orientation: portrait) {
-  .play-frame {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100dvh;
-    height: 100dvw;
-    transform: rotate(90deg) translateY(-100%);
-    transform-origin: top left;
-  }
-}
-
-@media (orientation: portrait), (max-height: 520px) {
+@media (max-height: 520px) and (orientation: landscape) {
   .table-shell {
     gap: 0.12rem;
     padding: 0.16rem 0.35rem 0.12rem;
@@ -1558,7 +1556,7 @@ body::before {
   border-color: #8d7344;
 }
 
-@media (orientation: portrait), (max-height: 520px) {
+@media (max-height: 520px) and (orientation: landscape) {
   .arena {
     grid-template-columns: 8.4rem minmax(0, 1fr);
     gap: 0.28rem;
@@ -1643,5 +1641,1147 @@ body::before {
   .seat-title,
   .yard .look-line {
     display: none;
+  }
+}
+
+/* Full-viewport scrims. Kept outside the board's perspective box so a
+   wide 20:9 screen cannot clip them into a vertical seam. */
+.board-overlay,
+.lens,
+[data-slot="dialog-overlay"] {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+}
+
+.board-overlay {
+  z-index: 30;
+  background-color: rgba(0, 0, 0, 0.45);
+}
+
+.table-shell.yard {
+  width: 100%;
+  height: 100%;
+  background-color: #120c09;
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+}
+
+.top-rail {
+  display: contents;
+}
+
+@media (orientation: portrait) {
+  .board-overlay,
+  .lens,
+  [data-slot="dialog-overlay"] {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* Phone landscape: keep the opponent seat, the card fan, and the controls
+   pill in three lanes so they cannot stack on a ~20:9 screen. */
+@media (orientation: landscape) and (max-height: 520px),
+  (orientation: landscape) and (max-width: 960px) {
+  .yard > .top-rail {
+    position: absolute;
+    top: 0.15rem;
+    right: max(0.3rem, env(safe-area-inset-right, 0px));
+    left: max(0.3rem, env(safe-area-inset-left, 0px));
+    z-index: 8;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.55rem;
+    min-width: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .yard > .top-rail > * {
+    pointer-events: auto;
+  }
+
+  .yard > .top-rail > .seat.is-far,
+  .yard > .top-rail > .foe-hand,
+  .yard > .top-rail > .table-foot {
+    position: relative;
+    inset: auto;
+    transform: none;
+  }
+
+  .yard > .top-rail > .seat.is-far {
+    flex: 0 0 auto;
+    gap: 0.32rem;
+    max-width: none;
+    padding: 0.16rem 0.5rem 0.16rem 0.2rem;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-mark {
+    font-size: 1rem;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-portrait {
+    width: 1.65rem;
+    height: 1.65rem;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-name {
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-total {
+    font-size: 1.2rem;
+  }
+
+  .yard > .top-rail > .foe-hand {
+    flex: 1 1 auto;
+    display: flex;
+    width: auto;
+    min-width: 0;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: visible;
+    padding: 0.15rem 0.2rem 0;
+    background: none;
+  }
+
+  .yard .foe-hand .backs {
+    height: auto;
+    min-height: 0;
+    max-width: none;
+    overflow: visible;
+    transform: translateY(3.55rem) scale(-0.7);
+    transform-origin: 50% 0%;
+  }
+
+  .yard .foe-fan {
+    margin: 0 -0.95rem;
+    overflow: visible;
+    transform: rotate(var(--rot));
+    transform-origin: 50% 130%;
+  }
+
+  .yard .foe-hand .card-back {
+    width: 2.55rem;
+    height: 3.5rem;
+    overflow: visible;
+  }
+
+  .table-shell.yard > .board-scroll {
+    perspective: 900px;
+    perspective-origin: 50% 42%;
+    inset: 3.35rem 2.2rem 4.85rem 5.2rem;
+  }
+
+  .yard-rows,
+  .yard-scores {
+    transform: rotateX(44deg);
+    transform-origin: center 62%;
+  }
+
+  .yard .row-cards .card-slot {
+    transform: translateZ(4px);
+    filter: drop-shadow(0 5px 2px rgba(10, 6, 3, 0.72));
+  }
+
+  .yard .card-board {
+    width: 2.9rem;
+    height: 3.8rem;
+  }
+
+  .yard .card-board .card-rank {
+    width: 0.98rem;
+    height: 0.84rem;
+    font-size: 0.6rem;
+  }
+
+  .yard .card-board .card-pip {
+    min-width: 0.88rem;
+    height: 0.88rem;
+    font-size: 0.56rem;
+  }
+
+  .yard-rows {
+    gap: 2.6rem;
+  }
+
+  .yard .arena-half {
+    gap: 2.35rem;
+  }
+
+  .yard > .top-rail > .table-foot {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    width: auto;
+    max-width: none;
+    padding: 0.22rem 0.6rem;
+  }
+
+  .yard .table-foot .text-button {
+    margin-left: 0;
+  }
+
+  .yard .table-foot [data-slot="button"],
+  .yard .table-foot .text-button {
+    font-size: 0.7rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .yard > .seat.is-near {
+    bottom: calc(0.4rem + env(safe-area-inset-bottom, 0px));
+    left: max(0.35rem, env(safe-area-inset-left, 0px));
+  }
+
+  .yard > .seat-pass {
+    left: calc(0.7rem + env(safe-area-inset-left, 0px));
+  }
+
+  .yard > .draw-deck {
+    right: max(0.4rem, env(safe-area-inset-right, 0px));
+  }
+
+  .yard .hand-bay {
+    right: calc(5.4rem + env(safe-area-inset-right, 0px));
+    left: calc(9.2rem + env(safe-area-inset-left, 0px));
+  }
+
+  .banner-panel {
+    max-width: min(28rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 1.25rem);
+    overflow: auto;
+    padding: 0.7rem 0.9rem 0.65rem;
+  }
+
+  .banner-panel .wordmark {
+    font-size: 2rem;
+  }
+
+  [data-slot="dialog-content"] {
+    max-height: calc(100dvh - 1.25rem);
+    overflow: auto;
+  }
+}
+
+.hub {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  color: #f6efe2;
+  background: #120c09;
+}
+
+.hub-battle,
+.hub-page {
+  position: absolute;
+  inset: 0 0 5.2rem 0;
+}
+
+.hub-battle {
+  overflow: hidden;
+}
+
+.hub-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+
+.hub-hero {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: min(78%, 28rem);
+  height: 86%;
+  object-fit: contain;
+  object-position: left bottom;
+  pointer-events: none;
+}
+
+.hub-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(8, 6, 4, 0.55), transparent 24% 58%, rgba(8, 6, 4, 0.78)),
+    linear-gradient(90deg, rgba(8, 6, 4, 0.2), transparent 46%);
+}
+
+.hub-top,
+.hub-fight {
+  position: relative;
+  z-index: 2;
+}
+
+.hub-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding:
+    calc(0.45rem + env(safe-area-inset-top))
+    max(0.75rem, env(safe-area-inset-right))
+    0
+    max(0.75rem, env(safe-area-inset-left));
+}
+
+.hub-brand,
+.hub-page h1,
+.hub-fight h1 {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 500;
+}
+
+.hub-brand {
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-size: 0.95rem;
+}
+
+.hub-loadout,
+.hub-leader,
+.hub-motto,
+.hub-kicker,
+.deck-rule,
+.deck-sum,
+.hub-soon p {
+  margin: 0.15rem 0 0;
+  color: rgba(246, 239, 226, 0.78);
+}
+
+.hub-loadout {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font-size: 0.78rem;
+}
+
+.hub-fight {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  z-index: 2;
+  width: min(18rem, 86vw);
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.hub-fight h1 {
+  font-size: clamp(1.8rem, 6vw, 3rem);
+  line-height: 0.95;
+}
+
+.hub-motto {
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+}
+
+.hub .hub-go {
+  width: 100%;
+  height: 3.7rem;
+  margin-top: 0.7rem;
+  border: 1px solid rgba(214, 186, 125, 0.62);
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, rgba(255, 214, 150, 0.22), rgba(18, 10, 6, 0.78) 46%, rgba(8, 5, 3, 0.9)),
+    url("./menu/wood-menu-bg.jpg") center / cover;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 170, 0.55),
+    inset 0 -10px 14px rgba(0, 0, 0, 0.45),
+    0 7px 0 rgba(42, 24, 10, 0.72);
+  color: #f8e7c2;
+  font-size: 1.45rem;
+  letter-spacing: 0.22em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.65);
+}
+
+.hub-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding:
+    calc(0.4rem + env(safe-area-inset-top))
+    max(0.7rem, env(safe-area-inset-right))
+    0.4rem
+    max(0.7rem, env(safe-area-inset-left));
+  background:
+    linear-gradient(180deg, rgba(18, 12, 8, 0.78), rgba(10, 7, 5, 0.9)),
+    url("./menu/wood-menu-bg.jpg") center / cover;
+}
+
+.hub-page h1 {
+  font-size: 1.45rem;
+  white-space: nowrap;
+}
+
+.hub-top .text-button,
+.hub-top .stage-tools {
+  white-space: nowrap;
+}
+
+.deck-head,
+.deck-factions,
+.deck-leaders {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.deck-head {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.deck-head > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.deck-factions {
+  overflow: auto;
+}
+
+.deck-factions button,
+.deck-leaders .leader-pick {
+  border: 1px solid rgba(176, 132, 72, 0.5);
+  background:
+    linear-gradient(180deg, rgba(92, 62, 32, 0.42), rgba(12, 8, 6, 0.82));
+  box-shadow: inset 0 1px 0 rgba(255, 214, 160, 0.18);
+  color: rgba(246, 239, 226, 0.78);
+}
+
+.deck-factions button {
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.deck-factions button.is-on,
+.deck-leaders .leader-pick.is-on {
+  border-color: #e0c17a;
+  color: #f6efe2;
+}
+
+.deck-leaders {
+  align-items: stretch;
+}
+
+.deck-leaders .leader-pick {
+  flex: 1;
+  min-width: 0;
+  border-radius: 10px;
+  border-left-width: 1px;
+  padding: 0.35rem 0.55rem;
+}
+
+.deck-leaders .leader-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.deck-rule,
+.deck-sum {
+  font-size: 0.75rem;
+}
+
+.deck-scroll {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 0.4rem;
+  min-height: 0;
+}
+
+.deck-scroll section {
+  min-height: 0;
+  overflow: auto;
+}
+
+.deck-scroll h2 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.deck-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.deck-tile {
+  position: relative;
+}
+
+.deck-grid .card-board {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 7;
+}
+
+.deck-tile i {
+  position: absolute;
+  right: 0.15rem;
+  bottom: 0.2rem;
+  z-index: 3;
+  border-radius: 999px;
+  background: rgba(8, 6, 4, 0.82);
+  padding: 0.05rem 0.28rem;
+  color: #f3e6c8;
+  font-size: 0.62rem;
+  font-style: normal;
+}
+
+.deck-tile.is-full,
+.deck-tile.is-locked {
+  opacity: 0.55;
+}
+
+.hub-soon {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.hub-soon .dock-icon {
+  width: 3.2rem;
+  height: 3.2rem;
+  margin-bottom: 0.6rem;
+}
+
+.dock {
+  position: absolute;
+  right: max(0.35rem, env(safe-area-inset-right));
+  bottom: max(0.28rem, env(safe-area-inset-bottom));
+  left: max(0.35rem, env(safe-area-inset-left));
+  z-index: 30;
+  display: grid;
+  height: 4.15rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow: visible;
+  border: 1px solid rgba(168, 122, 64, 0.75);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 214, 150, 0.2), transparent 32%, rgba(0, 0, 0, 0.38)),
+    url("./menu/wood-menu-bg.jpg") center / cover;
+  box-shadow:
+    inset 0 2px 0 rgba(232, 196, 140, 0.42),
+    inset 0 -12px 16px rgba(0, 0, 0, 0.5),
+    0 12px 24px rgba(0, 0, 0, 0.5);
+}
+
+.dock-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.08rem;
+  border: 0;
+  background: none;
+  color: rgba(243, 230, 200, 0.5);
+  font-family: var(--font-sans-app), sans-serif;
+  font-size: 0.62rem;
+  padding-bottom: 0.28rem;
+}
+
+.dock-tab + .dock-tab {
+  box-shadow: inset 1px 0 0 rgba(72, 46, 22, 0.8);
+}
+
+.dock-icon {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.dock-tab.is-on {
+  color: #f4e7c8;
+  background: radial-gradient(circle at 50% 20%, rgba(232, 186, 84, 0.38), transparent 68%);
+  transform: translateY(-0.55rem);
+}
+
+.dock-tab.is-on .dock-icon {
+  width: 38px;
+  height: 38px;
+  filter: drop-shadow(0 0 8px rgba(255, 196, 90, 0.85));
+}
+
+.dock-tab.is-center.is-on {
+  color: #e0c17a;
+}
+
+@media (orientation: portrait) {
+  .table-shell.yard {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: stretch;
+    height: 100%;
+    gap: 0.2rem 0.35rem;
+    padding:
+      calc(0.25rem + env(safe-area-inset-top))
+      0.4rem
+      calc(0.2rem + env(safe-area-inset-bottom));
+    background:
+      linear-gradient(180deg, rgba(0, 0, 0, 0.42), transparent 16% 80%, rgba(0, 0, 0, 0.62)),
+      url("./battle-bg-portrait.jpg") center 46% / cover no-repeat;
+  }
+
+  .yard > .top-rail {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.2rem 0.45rem;
+    overflow: visible;
+  }
+
+  .yard > .top-rail > .seat.is-far,
+  .yard > .top-rail > .foe-hand,
+  .yard > .top-rail > .table-foot,
+  .yard > .seat.is-near,
+  .yard > .seat-pass,
+  .yard > .draw-deck,
+  .yard .hand-bay,
+  .yard .choice-bar,
+  .yard .look-line {
+    position: relative;
+    inset: auto;
+    transform: none;
+  }
+
+  .yard > .top-rail > .seat.is-far {
+    display: grid;
+    grid-area: 1 / 1;
+    grid-template-columns: auto auto max-content auto;
+    width: max-content;
+    align-items: center;
+    column-gap: 0.4rem;
+    z-index: 1;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+    padding: 0.2rem 0.55rem 0.2rem 0.2rem;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-portrait,
+  .yard > .seat.is-near .seat-portrait {
+    width: 2.45rem;
+    height: 2.45rem;
+    max-width: none;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-id {
+    min-width: 0;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-total {
+    justify-self: end;
+    margin: 0;
+    font-size: 1.55rem;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-id {
+    position: relative;
+  }
+
+  .yard > .top-rail > .seat.is-far .pass-seal {
+    position: absolute;
+    top: calc(100% + 0.05rem);
+    left: 0;
+    margin: 0;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-total {
+    align-self: start;
+    min-width: 1.8rem;
+    margin-top: 0.15rem;
+    text-align: right;
+  }
+
+  .yard > .top-rail > .seat.is-far {
+    padding-bottom: 1.2rem;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-title {
+    display: none;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-id {
+    min-width: max-content;
+    overflow: visible;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-name {
+    max-width: none;
+    overflow: visible;
+    font-size: 1.02rem;
+    letter-spacing: 0.04em;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  .yard > .top-rail > .table-foot {
+    grid-area: 1 / 2;
+    align-self: center;
+    justify-self: end;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    width: auto;
+    padding: 0;
+    background: none;
+    overflow: visible;
+  }
+
+  .yard > .top-rail > .table-foot > :not(.resign-seal) {
+    display: none;
+  }
+
+  .yard > .top-rail > .table-foot > .resign-seal,
+  .yard > .seat-pass {
+    height: 2.2rem;
+    margin: 0;
+    padding: 0 0.7rem;
+    border: 1px solid rgba(214, 186, 125, 0.45);
+    border-radius: 2px;
+    background: rgba(8, 6, 4, 0.82);
+    color: #f6efe2;
+    font-family: var(--font-display), Georgia, serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-decoration: none;
+    box-shadow: inset 0 1px 0 rgba(255, 226, 170, 0.12);
+  }
+
+  .resign-seal:active,
+  .seat-pass:active,
+  .hub-go:active,
+  .dock-tab:active {
+    transform: scale(0.96);
+  }
+
+  .yard > .top-rail > .foe-hand {
+    grid-area: 2 / 1 / 3 / -1;
+    display: flex;
+    justify-content: center;
+    overflow: visible;
+    min-height: 3.6rem;
+  }
+
+  .yard .foe-hand .backs {
+    height: auto;
+    overflow: visible;
+    transform: translateY(2.35rem) scale(-0.58);
+    transform-origin: 50% 0%;
+  }
+
+  .yard .foe-hand .card-back {
+    width: 2.15rem;
+    height: 2.95rem;
+  }
+
+  .table-shell.yard > .board-scroll {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    align-self: stretch;
+    overflow: visible;
+    margin-inline: 0.15rem 0;
+    perspective: none;
+  }
+
+  .yard-rows {
+    height: 100%;
+    padding: 0.15rem 0.35rem 0.15rem 1.05rem;
+  }
+
+  .yard-rows,
+  .yard-scores,
+  .yard .arena-half,
+  .yard .row-plate,
+  .yard .row-cards,
+  .yard .row-cards .card-slot,
+  .yard .arena-half.is-far .card-board {
+    transform: none;
+    transform-style: flat;
+  }
+
+  .yard-rows {
+    gap: 1.15rem;
+  }
+
+  .yard .arena-half {
+    gap: 0.95rem;
+  }
+
+  .yard .card-board {
+    width: 3.25rem;
+    height: 4.25rem;
+  }
+
+  .yard .row-cards .card-slot {
+    filter: drop-shadow(0 5px 2px rgba(0, 0, 0, 0.78));
+    animation: card-thump 280ms ease-out;
+  }
+
+  .yard-scores {
+    width: 2.8rem;
+  }
+
+  .yard-num {
+    font-size: 1.45rem;
+  }
+
+  .yard > .seat.is-near {
+    grid-row: 3;
+    grid-column: 1;
+    align-self: center;
+    max-width: none;
+  }
+
+  .yard > .seat-pass {
+    grid-row: 3;
+    grid-column: 2;
+    align-self: center;
+    height: 2.5rem;
+    margin: 0;
+    padding: 0 0.9rem;
+  }
+
+  .yard > .draw-deck {
+    grid-row: 3;
+    grid-column: 3;
+    align-self: center;
+    justify-self: end;
+    width: 2.3rem;
+    height: 3.15rem;
+    margin: 0 0 0 0.55rem;
+  }
+
+  .yard > .draw-deck i {
+    transform: none;
+  }
+
+  .seat-leader {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: rgba(246, 239, 226, 0.72);
+    font-size: 0.78rem;
+    text-align: left;
+  }
+
+  .seat-leader.is-ready {
+    color: #f3d48a;
+    animation: leader-pulse 1.6s ease-in-out infinite;
+  }
+
+  .seat-leader:disabled {
+    opacity: 0.55;
+  }
+
+  .yard .choice-bar,
+  .yard .look-line {
+    grid-row: 4;
+    grid-column: 1 / -1;
+  }
+
+  .yard .hand-bay {
+    grid-row: 5;
+    grid-column: 1 / -1;
+  }
+
+  .yard .hand-bay {
+    right: auto;
+    left: auto;
+    justify-content: center;
+  }
+
+  .yard .hand-row {
+    --card-w: 4.5rem;
+  }
+
+  .yard .card-hand {
+    width: 4.5rem;
+    height: 6rem;
+  }
+
+  .banner-panel,
+  .lens-sheet,
+  [data-slot="dialog-content"] {
+    max-width: calc(100vw - 1.4rem);
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+  }
+
+  .banner-panel .wordmark {
+    font-size: 2.15rem;
+  }
+
+  .row-plate.is-frost::after,
+  .row-plate.is-fog::after,
+  .row-plate.is-rain::after,
+  .row-plate.is-horn::after {
+    content: none;
+  }
+}
+
+.fx-fog,
+.fx-board {
+  pointer-events: none;
+}
+
+.fx-fog {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  width: 100vw;
+  height: 100dvh;
+}
+
+.fx-board {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes card-thump {
+  from { transform: scale(1.1); }
+  to { transform: scale(1); }
+}
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.8rem;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(224, 193, 122, 0.16), transparent 28%),
+    #0b0907;
+  animation: splash-out 1.5s ease forwards;
+  pointer-events: none;
+}
+
+.splash-mark {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 2.4rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.splash-crest {
+  width: 2.4rem;
+  height: 3rem;
+  background: linear-gradient(180deg, #e0c17a, #8a6a32);
+  clip-path: polygon(50% 0, 100% 22%, 78% 100%, 22% 100%, 0 22%);
+  animation: ember 1.4s ease-in-out infinite;
+}
+
+.splash-bar {
+  width: min(14rem, 64vw);
+  height: 0.28rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(243, 230, 200, 0.16);
+}
+
+.splash-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #e0c17a;
+  animation: splash-load 1.25s ease forwards;
+}
+
+.splash-status {
+  margin: 0;
+  color: rgba(246, 239, 226, 0.7);
+  font-size: 0.85rem;
+}
+
+.fog {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+
+.fog i {
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(ellipse at 20% 80%, rgba(18, 14, 10, 0.2), #050403 58%),
+    radial-gradient(ellipse at 80% 20%, rgba(40, 32, 22, 0.45), transparent 50%);
+  filter: blur(6px);
+  animation: fog-in 500ms ease forwards;
+}
+
+.fog i:nth-child(2) {
+  animation-delay: 50ms;
+  transform: scaleX(-1);
+}
+
+.fog i:nth-child(3) {
+  animation-delay: 90ms;
+  opacity: 0.8;
+}
+
+.fog.is-out i {
+  animation: fog-out 680ms ease forwards;
+}
+
+.hub-battle,
+.hub-page {
+  animation: hub-in 360ms ease;
+}
+
+.dock-tab,
+.war-button,
+.seat-pass,
+.text-button {
+  transition: transform 160ms ease, filter 160ms ease, color 160ms ease;
+}
+
+.hub-hero {
+  animation: hero-breathe 7s ease-in-out infinite;
+}
+
+.hub-go {
+  animation: cta-glow 2.8s ease-in-out infinite;
+}
+
+.deck-tile {
+  transition: transform 160ms ease;
+}
+
+.deck-tile:active {
+  transform: scale(0.94);
+}
+
+.yard-num span,
+.seat-total {
+  animation: score-pop 440ms ease;
+}
+
+.card-slot {
+  animation: card-land 420ms ease;
+}
+
+@keyframes splash-out {
+  0%, 72% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+@keyframes splash-load {
+  to { width: 100%; }
+}
+
+@keyframes ember {
+  50% { filter: brightness(1.25); }
+}
+
+@keyframes fog-in {
+  0% { opacity: 0.35; transform: scale(1.12); }
+  45% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes fog-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-8%) scale(1.06); }
+}
+
+@keyframes hub-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes hero-breathe {
+  50% { transform: translateY(-1.2%); }
+}
+
+@keyframes cta-glow {
+  50% { filter: brightness(1.12); }
+}
+
+@keyframes leader-pulse {
+  50% { text-shadow: 0 0 10px rgba(243, 212, 138, 0.85); }
+}
+
+@keyframes frost-drift {
+  from { transform: translateY(6%); }
+  to { transform: translateY(-8%); }
+}
+
+@keyframes rain-streak {
+  from { background-position: 0 0; }
+  to { background-position: -12px 18px; }
+}
+
+@keyframes horn-glow {
+  50% { opacity: 0.45; }
+}
+
+@keyframes card-land {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.seat-leader {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: rgba(246, 239, 226, 0.72);
+  font: inherit;
+  text-align: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash,
+  .fog i,
+  .hub-battle,
+  .hub-page,
+  .hub-hero,
+  .hub-go,
+  .card-slot,
+  .seat-leader.is-ready,
+  .row-plate.is-frost::after,
+  .row-plate.is-rain::after,
+  .row-plate.is-horn::after {
+    animation: none;
   }
 }

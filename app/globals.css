@@ -50,17 +50,17 @@
 :root,
 .dark {
   --background: #141c18;
-  --foreground: #f3e6c8;
-  --card: #1c2621;
-  --card-foreground: #f3e6c8;
-  --popover: #1b2420;
-  --popover-foreground: #f3e6c8;
-  --primary: #e0c17a;
-  --primary-foreground: #1a140c;
+  --foreground: #eee8dc;
+  --card: #121214;
+  --card-foreground: #eee8dc;
+  --popover: #0e0e10;
+  --popover-foreground: #eee8dc;
+  --primary: #c9a65b;
+  --primary-foreground: #141210;
   --secondary: #2a3830;
   --secondary-foreground: #f3e6c8;
   --muted: #24302a;
-  --muted-foreground: #cbbd9e;
+  --muted-foreground: #8b857c;
   --accent: #314038;
   --accent-foreground: #f3e6c8;
   --destructive: #9c3b44;
@@ -81,10 +81,10 @@
   --sidebar-accent-foreground: #f3e6c8;
   --sidebar-border: rgba(224, 193, 122, 0.28);
   --sidebar-ring: #e0c17a;
-  --brass: #e0c17a;
-  --brass-deep: #a68442;
-  --ivory: #f3e6c8;
-  --ivory-dim: #cbbd9e;
+  --brass: #c9a65b;
+  --brass-deep: #8d7340;
+  --ivory: #eee8dc;
+  --ivory-dim: #8b857c;
   --ink: #14110d;
   --felt: #14201b;
 }
@@ -796,7 +796,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
   padding: 1rem;
+  border-radius: 0;
   background: rgba(8, 10, 8, 0.72);
   pointer-events: none;
   animation: veil-in 180ms ease;

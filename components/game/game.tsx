@@ -1,145 +1,106 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useCardMotions } from "@/components/game/motion"
 import { CardBack, CardFace } from "@/components/game/card-face"
-import { HERO, SCENE, STAGE_SHORT } from "@/components/game/stages"
+import { BoardFx, FogCanvas, weatherWord } from "@/components/game/fx"
+import { Hub } from "@/components/game/hub"
+import { HERO, STAGE_SHORT } from "@/components/game/stages"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import { takeAiTurn } from "@/lib/ai"
 import {
   FACTIONS,
   ROW_NAME,
   ROWS,
-  RULES,
   defOf,
   describe,
+  rarityLine,
   tags,
   isReviveable,
-  leaderById,
-  leadersOf,
 } from "@/lib/catalog"
+import { loadLoadout } from "@/lib/deck"
 import {
   applyAction,
   cardPower,
   createMatch,
-  leaderAvailable,
   musterChoices,
   reviveOptions,
   rowPower,
   sidePower,
   weatherChoices,
 } from "@/lib/engine"
+import { bindSoundUnlock, isMuted, play, setMusicScene, subscribeMute, toggleMuted, voice } from "@/lib/sound"
 import type { Action, FactionId, GameState, RowId, Side } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const ENEMY_ROWS: RowId[] = ["siege", "field"]
 
 export function Game() {
-  const [faction, setFaction] = useState<FactionId>("north")
-  const [leaderId, setLeaderId] = useState("north-banner")
+  useEffect(() => bindSoundUnlock(), [])
   const [match, setMatch] = useState<GameState | null>(null)
+  const [veil, setVeil] = useState<"in" | "out" | null>(null)
 
-  function begin(nextFaction = faction, nextLeader = leaderId) {
-    setFaction(nextFaction)
-    setLeaderId(nextLeader)
-    setMatch(createMatch(nextFaction, nextLeader, Math.floor(Math.random() * 1_000_000_000)))
-  }
+  useEffect(() => {
+    setMusicScene(match ? "battle" : "menu")
+  }, [match])
 
-  if (!match) {
-    return (
-      <Menu
-        faction={faction}
-        leaderId={leaderId}
-        onFaction={(id) => {
-          setFaction(id)
-          setLeaderId(leadersOf(id)[0]!.id)
-        }}
-        onLeader={(factionId, id) => {
-          setFaction(factionId)
-          setLeaderId(id)
-        }}
-        onStart={() => begin()}
-      />
-    )
+  function begin(nextFaction: FactionId, nextLeader: string, deck?: string[], fog = false) {
+    const open = () => setMatch(createMatch(nextFaction, nextLeader, Math.floor(Math.random() * 1_000_000_000), deck))
+    if (!fog) {
+      open()
+      return
+    }
+    play("whoosh")
+    setVeil("in")
+    window.setTimeout(() => {
+      open()
+      setVeil("out")
+      window.setTimeout(() => setVeil(null), 760)
+    }, 560)
   }
 
   return (
-    <Table
-      match={match}
-      setMatch={setMatch}
-      onRematch={() => begin(match.player.faction, match.player.leaderId)}
-      onMenu={() => setMatch(null)}
-    />
+    <>
+      <Splash />
+      {match ? (
+        <Table
+          match={match}
+          setMatch={setMatch}
+          onRematch={() => begin(match.player.faction, match.player.leaderId, loadLoadout().decks[match.player.faction])}
+          onMenu={() => setMatch(null)}
+        />
+      ) : (
+        <Hub
+          tools={<SoundToggle />}
+          onStart={(nextFaction, nextLeader, deck) => begin(nextFaction, nextLeader, deck, true)}
+        />
+      )}
+      {veil ? <FogCanvas phase={veil} /> : null}
+    </>
   )
 }
 
-function Menu({
-  faction,
-  leaderId,
-  onFaction,
-  onLeader,
-  onStart,
-}: {
-  faction: FactionId
-  leaderId: string
-  onFaction: (id: FactionId) => void
-  onLeader: (factionId: FactionId, id: string) => void
-  onStart: () => void
-}) {
-  const side = FACTIONS[faction]
+function Splash() {
+  useEffect(() => {
+    const nodes = document.querySelectorAll<HTMLImageElement>("img[src]")
+    nodes.forEach((img) => {
+      const preload = new Image()
+      preload.src = img.currentSrc || img.src
+    })
+  }, [])
   return (
-    <main className="stage">
-      <img key={`${faction}-scene`} src={SCENE[faction].src} alt="" className="stage-scene" />
-      <img key={`${faction}-hero`} src={HERO[faction].src} alt="" className="stage-hero" />
-      <div className="stage-shade" />
-      <header className="stage-nav">
-        <span className="stage-brand">Знамёна</span>
-        <RulesDialog />
-      </header>
-      <nav className="stage-list" aria-label="Знамя">
-        {(Object.keys(FACTIONS) as FactionId[]).map((id) => (
-          <button
-            key={id}
-            type="button"
-            className={cn(faction === id && "is-on")}
-            data-testid={`faction-${id}`}
-            onClick={() => onFaction(id)}
-          >
-            {STAGE_SHORT[id]}
-          </button>
-        ))}
-      </nav>
-      <section className="stage-copy">
-        <p className="stage-quote">«{side.epithet}»</p>
-        <h1>{side.name}</h1>
-        <p className="stage-passive">{side.passive}</p>
-        <div className="stage-leaders">
-          {leadersOf(faction).map((leader) => (
-            <button
-              key={leader.id}
-              type="button"
-              className={cn("leader-pick", leaderId === leader.id && "is-on")}
-              aria-pressed={leaderId === leader.id}
-              onClick={() => onLeader(faction, leader.id)}
-            >
-              <span className="block">{leader.name}</span>
-              <span className="leader-text">{leader.text}</span>
-            </button>
-          ))}
-        </div>
-        <Button className="war-button" data-testid="start-match" onClick={onStart}>
-          К бою
-        </Button>
-      </section>
-    </main>
+    <div className="splash" aria-label="Загрузка">
+      <p className="splash-mark">Знамёна</p>
+      <i className="splash-crest" />
+      <div className="splash-bar"><span /></div>
+      <p className="splash-status">Собираем знамёна...</p>
+    </div>
   )
 }
 
@@ -154,19 +115,13 @@ function Table({
   onRematch: () => void
   onMenu: () => void
 }) {
-  const [look, setLook] = useState<string | null>(null)
   const [lens, setLens] = useState<string | null>(null)
-  const showCard = (id: string) => {
-    setLook(id)
-    setLens(id)
-  }
-  const hideCard = () => {
-    setLook(null)
-    setLens(null)
-  }
+  const showCard = (id: string) => setLens(id)
+  const closeLens = () => setLens(null)
   const [pile, setPile] = useState(false)
   const [foePass, setFoePass] = useState<string | null>(null)
   const logHead = useRef<string | null>(null)
+  const phaseHeard = useRef<GameState["phase"] | null>(null)
   const tableRef = useRef<HTMLElement>(null)
   const handRef = useRef<HTMLDivElement>(null)
   useCardMotions(tableRef, layoutKey(match))
@@ -203,11 +158,18 @@ function Table({
     const added = cut === -1 ? match.log : match.log.slice(0, cut)
     logHead.current = head
     const line = added.find((entry) => entry.includes("пасует") && !entry.startsWith("Вы"))
-    if (!line) return
-    setFoePass(line.replace(/\s*пасует\.?$/, ""))
-    const timer = window.setTimeout(() => setFoePass(null), 2400)
-    return () => window.clearTimeout(timer)
-  }, [match.log])
+    if (line) {
+      setFoePass(line.replace(/\s*пасует\.?$/, ""))
+      window.setTimeout(() => setFoePass(null), 2400)
+    }
+    const ended = match.phase === "match-end" && phaseHeard.current !== "match-end"
+    phaseHeard.current = match.phase
+    if (ended) {
+      play(match.matchWinner === "player" ? "match-win" : "match-loss")
+      return
+    }
+    for (const entry of [...added].reverse()) voice(entry)
+  }, [match])
 
   useEffect(() => {
     if (match.phase !== "play" || match.turn !== "opponent") return
@@ -227,25 +189,22 @@ function Table({
 
   const yours = sidePower(match, "player")
   const theirs = sidePower(match, "opponent")
-  const leader = leaderById(match.player.leaderId)
   const foe = FACTIONS[match.opponent.faction]
   const you = FACTIONS[match.player.faction]
-  const readyLeader = leaderAvailable(match, "player")
   const yourTurn = match.phase === "play" && match.turn === "player" && !match.pending
-  const looked = look ? defOf(look) : null
 
   return (
     <main ref={tableRef} className="table-shell yard felt relative" data-testid="board">
+      <div className="top-rail">
       <div className="seat is-far">
         <span className="seat-mark">{match.round}</span>
         <img className="seat-portrait" src={HERO[match.opponent.faction].src} alt="" />
         <div className="seat-id">
           <p className="seat-name" style={{ color: foe.color }}>{STAGE_SHORT[match.opponent.faction]}</p>
-          <p className="seat-title">{leaderById(match.opponent.leaderId).name}</p>
           <Lives lives={match.opponent.lives} color={foe.color} />
           {match.phase === "play" && match.opponent.passed ? <span className="pass-seal">пас</span> : null}
         </div>
-        <p className={cn("seat-total", theirs > yours && "is-ahead")}>{theirs}</p>
+        <p key={theirs} className={cn("seat-total", theirs > yours && "is-ahead")}>{theirs}</p>
       </div>
       <div className={cn("foe-hand", match.turn === "opponent" && match.phase === "play" && "is-thinking")}>
           <div className="backs" aria-label={`Карт у соперника: ${match.opponent.hand.length}`}>
@@ -261,6 +220,18 @@ function Table({
         </div>
         <span className="foe-count">{match.opponent.hand.length}</span>
       </div>
+      <footer className="table-foot flex flex-wrap items-center gap-2">
+        <Button variant="outline" onClick={() => setPile(true)}>
+          Сброс {match.player.discard.length}/{match.opponent.discard.length}
+        </Button>
+        <SoundToggle />
+        {match.phase !== "match-end" ? (
+          <button type="button" className="text-button resign-seal" onClick={() => act({ type: "resign" })}>
+            ◆ Сдаться
+          </button>
+        ) : null}
+      </footer>
+      </div>
       {foePass ? (
         <div className="pass-flash" role="status" data-testid="foe-pass">
           <div className="pass-flash-card">
@@ -270,15 +241,16 @@ function Table({
         </div>
       ) : null}
       <div className="board-scroll">
+        <BoardFx state={match} />
         <div className="yard-rows">
           <div className="arena-half is-far">
             {ENEMY_ROWS.map((row) => (
-              <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
+              <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={showCard} onHold={showCard} onRelease={closeLens} onAct={act} />
             ))}
           </div>
           <div className="arena-half is-near">
             {ROWS.map((row) => (
-              <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={showCard} onHold={showCard} onRelease={hideCard} onAct={act} />
+              <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={showCard} onHold={showCard} onRelease={closeLens} onAct={act} />
             ))}
           </div>
         </div>
@@ -290,55 +262,34 @@ function Table({
             <YardScore key={`player-${row}`} state={match} side="player" row={row} />
           ))}
         </div>
-        <RoundBanner
-          state={match}
-          onContinue={() => act({ type: "continue" })}
-          onChoose={(starter) => act({ type: "choose-starter", starter })}
-          onRematch={onRematch}
-          onMenu={onMenu}
-        />
       </div>
+      <RoundBanner
+        state={match}
+        onContinue={() => act({ type: "continue" })}
+        onChoose={(starter) => act({ type: "choose-starter", starter })}
+        onRematch={onRematch}
+        onMenu={onMenu}
+      />
       <div className="seat is-near">
         <img className="seat-portrait" src={HERO[match.player.faction].src} alt="" />
         <div className="seat-id">
           <p className="seat-name" style={{ color: you.color }}>{STAGE_SHORT[match.player.faction]}</p>
-          <p className="seat-title">{leader.name}</p>
           <Lives lives={match.player.lives} color={you.color} />
           {match.phase === "play" && match.player.passed ? <span className="pass-seal">пас</span> : null}
         </div>
-        <p className={cn("seat-total", yours > theirs && "is-ahead")}>{yours}</p>
+        <p key={yours} className={cn("seat-total", yours > theirs && "is-ahead")}>{yours}</p>
       </div>
       {match.phase === "mulligan" ? (
         <Button className="seat-pass" data-testid="confirm-mulligan" onClick={() => act({ type: "confirm-mulligan" })}>
-          В бой
+          ◆ В бой
         </Button>
       ) : (
         <Button className="seat-pass" data-testid="pass" disabled={!yourTurn} onClick={() => act({ type: "pass" })}>
-          Пас
+          ◆ Пас
         </Button>
       )}
 
-      <ChoiceBar state={match} onAct={act} onInspect={showCard} onHold={showCard} onRelease={hideCard} />
-      <footer className="table-foot flex flex-wrap items-center gap-2">
-        <Button variant="outline" disabled={!readyLeader} onClick={() => act({ type: "leader" })}>
-          {leader.name}
-        </Button>
-        <Button variant="outline" onClick={() => setPile(true)}>
-          Сброс {match.player.discard.length}/{match.opponent.discard.length}
-        </Button>
-        <RulesDialog />
-        {match.phase !== "match-end" ? (
-          <button type="button" className="text-button ml-auto" onClick={() => act({ type: "resign" })}>
-            Сдаться
-          </button>
-        ) : null}
-      </footer>
-      {looked ? (
-        <p className="look-line">
-          <span className="text-[var(--ivory)]">{looked.name}. </span>
-          {looked.flavor} {describe(looked)}
-        </p>
-      ) : null}
+      <ChoiceBar state={match} onAct={act} onInspect={showCard} onHold={showCard} onRelease={closeLens} />
 
       <div className="hand-bay">
       <div className="hand-row" ref={handRef}>
@@ -356,9 +307,12 @@ function Table({
               testId={`hand-${card.instanceId}`}
               onInspect={() => showCard(card.defId)}
               onHold={() => showCard(card.defId)}
-              onRelease={hideCard}
+              onRelease={closeLens}
               onClick={() => {
-                if (match.phase === "mulligan") act({ type: "toggle-mulligan", instanceId: card.instanceId })
+                if (match.phase === "mulligan") {
+                  play("tap")
+                  act({ type: "toggle-mulligan", instanceId: card.instanceId })
+                }
                 else if (yourTurn) act({ type: "play", instanceId: card.instanceId })
               }}
             />
@@ -366,7 +320,6 @@ function Table({
           </span>
           )
         })}
-        {match.player.hand.length === 0 ? <p className="row-empty self-center">В руке пусто.</p> : null}
       </div>
       </div>
       <div className="draw-deck" aria-label={`В колоде ${match.player.deck.length}`}>
@@ -382,8 +335,8 @@ function Table({
         )}
       </div>
 
-      <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={showCard} onHold={showCard} onRelease={hideCard} />
-      {lens ? <CardLens defId={lens} onClose={hideCard} /> : null}
+      <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={showCard} onHold={showCard} onRelease={closeLens} />
+      {lens ? <CardLens defId={lens} /> : null}
       <p className="sr-only" aria-live="polite">
         {match.log[0]}
       </p>
@@ -468,12 +421,12 @@ function ScoreNum({ value, ahead, align }: { value: number; ahead: boolean; alig
 }
 
 function YardScore({ state, side, row }: { state: GameState; side: Side; row: RowId }) {
-  const weather = state.weather[row]
+  const weather = weatherWord(state, row)
   const horn = state.rows[side][row].horn
   return (
     <p className="yard-num">
-      <span>{rowPower(state, side, row)}</span>
-      {weather ? <i>{row === "field" ? "стужа" : "ливень"}</i> : horn ? <i>рог</i> : null}
+      <span key={rowPower(state, side, row)}>{rowPower(state, side, row)}</span>
+      {weather ? <i>{weather}</i> : horn ? <i>рог</i> : null}
     </p>
   )
 }
@@ -523,13 +476,19 @@ function BattleRow({
     side === "player" &&
     (pending?.kind === "horn" || pending?.kind === "leader-horn") &&
     !state.rows.player[row].horn
-  const weatherClass = state.weather[row] ? (row === "field" ? "is-frost" : "is-rain") : ""
+  const weatherClass = state.weather[row]
+    ? row === "siege"
+      ? "is-rain"
+      : weatherWord(state, row) === "туман"
+        ? "is-fog"
+        : "is-frost"
+    : ""
   const cards = state.rows[side][row].cards
   const rowRef = usePackedRow(cards.length)
 
   return (
     <div
-      className={cn("row-plate", weatherClass, hot && "is-hot")}
+      className={cn("row-plate", weatherClass, hot && "is-hot", state.rows[side][row].horn && "is-horn")}
       data-testid={`row-${side}-${row}`}
       onClick={() => {
         if (hot) onAct({ type: "pick-row", row })
@@ -652,16 +611,15 @@ function RoundBanner({
 }) {
   if (state.phase === "choose-starter") {
     return (
-      <div className="board-overlay absolute inset-0 z-10 flex items-center justify-center bg-black/45 p-4">
+      <div className="board-overlay fixed inset-0 z-30 flex h-[100dvh] w-screen items-center justify-center bg-black/45 p-4">
         <div className="banner-panel">
           <p className="wordmark text-4xl">Кто открывает раунд?</p>
-          <p className="mt-2 text-sm text-[var(--ivory-dim)]">Лесной Союз ходит первым только если сам так решил. Вторым обычно спокойнее.</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button className="war-button" data-testid="start-self" onClick={() => onChoose("player")}>
-              Я
+              ◆ Я
             </Button>
             <Button variant="outline" data-testid="start-foe" onClick={() => onChoose("opponent")}>
-              Соперник
+              ◆ Соперник
             </Button>
           </div>
         </div>
@@ -673,7 +631,7 @@ function RoundBanner({
   const last = state.recap[state.recap.length - 1]
   const copy = resultCopy(state)
   return (
-    <div className="board-overlay absolute inset-0 z-10 flex items-center justify-center bg-black/45 p-4">
+    <div className="board-overlay fixed inset-0 z-30 flex h-[100dvh] w-screen items-center justify-center bg-black/45 p-4">
       <div className="banner-panel">
         <p className="wordmark text-5xl">{copy.title}</p>
         {last ? (
@@ -685,15 +643,15 @@ function RoundBanner({
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {state.phase === "round-end" ? (
             <Button className="war-button" data-testid="continue-round" onClick={onContinue}>
-              Дальше
+              ◆ Дальше
             </Button>
           ) : (
             <>
               <Button className="war-button" data-testid="rematch" onClick={onRematch}>
-                Ещё партия
+                ◆ Ещё партия
               </Button>
               <Button variant="outline" onClick={onMenu}>
-                Другое знамя
+                ◆ Другое знамя
               </Button>
             </>
           )}
@@ -733,60 +691,50 @@ function layoutKey(state: GameState) {
   return [state.seq, state.phase, state.player.hand.map((card) => card.instanceId).join(","), rowIds("player"), rowIds("opponent")].join("|")
 }
 
-function CardLens({ defId, onClose }: { defId: string; onClose: () => void }) {
+function CardLens({ defId }: { defId: string }) {
   const card = defOf(defId)
   const faction = card.faction === "neutral" ? "Нейтральная" : FACTIONS[card.faction].name
-  const row = card.row === "special" ? "Особая карта" : ROW_NAME[card.row]
+  const legendary = Boolean(card.hero) || card.row === "special"
   const marks = tags(card)
+  const power = Math.max(0, Math.min(10, card.power))
 
   return (
-    <div className="lens" role="dialog" aria-modal="true" aria-label={card.name} onPointerDown={onClose}>
-      <article className="lens-sheet" onPointerDown={(event) => event.stopPropagation()}>
+    <div className="lens is-peek" role="dialog" aria-modal="true" aria-label={card.name}>
+      <article className={cn("lens-sheet void-card", legendary && "is-legend")} onPointerDown={(event) => event.stopPropagation()}>
         <CardFace defId={defId} size="focus" />
         <div className="lens-copy">
-          <p className="wordmark text-4xl">{card.name}</p>
-          <p className="lens-stat">Сила {card.power === 0 ? "—" : card.power}</p>
-          <p>
-            {faction} · {row}
-          </p>
-          {marks.length ? <p className="lens-tags">{marks.join(" · ")}</p> : null}
-          <p className="lens-flavor">{card.flavor}</p>
-          <p>{describe(card)}</p>
+          <p className="void-rarity">{rarityLine(card)}</p>
+          <p className="wordmark void-title">{card.name}</p>
+          <p className="void-lore">{card.flavor}</p>
+          <div className="void-stats">
+            <b>{card.power === 0 ? "–" : card.power}</b>
+            <span>сила</span>
+            <span>{faction}</span>
+          </div>
+          <div className="void-bar" aria-hidden><i style={{ width: `${power * 10}%` }} /></div>
+          {marks.length ? <p className="lens-tags">{marks.map((mark) => `◆ ${mark}`).join("  ")}</p> : null}
+          <p className="void-perk">{describe(card)}</p>
         </div>
       </article>
     </div>
   )
 }
 
-function RulesDialog() {
+function SoundToggle() {
+  const quiet = useSyncExternalStore(subscribeMute, isMuted, () => false)
   return (
-    <Dialog>
-      <DialogTrigger className="text-button">Как играть</DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-2xl">Как держать знамя</DialogTitle>
-          <DialogDescription>Коротко о дуэли, без строевого устава.</DialogDescription>
-        </DialogHeader>
-        <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
-          {RULES.map((rule) => (
-            <section key={rule.title}>
-              <h3 className="font-heading text-xl">{rule.title}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">{rule.body}</p>
-            </section>
-          ))}
-          <section>
-            <h3 className="font-heading text-xl">Четыре знамени</h3>
-            <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
-              {(Object.keys(FACTIONS) as FactionId[]).map((id) => (
-                <li key={id}>
-                  <span className="text-foreground">{FACTIONS[id].name}.</span> {FACTIONS[id].passive}
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <button
+      type="button"
+      className="text-button"
+      data-testid="sound-toggle"
+      aria-pressed={quiet}
+      onClick={() => {
+        const next = toggleMuted()
+        if (!next) play("tap")
+      }}
+    >
+      {quiet ? "Тихо" : "Звук"}
+    </button>
   )
 }
 
@@ -810,7 +758,6 @@ function DiscardDialog({
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="font-heading text-2xl">Сброс</DialogTitle>
-          <DialogDescription>Сыгранные карты. Лекарь и эдикт берут отсюда.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
           <Pile title="Ваш" cards={state.player.discard} onInspect={onInspect} onHold={onHold} onRelease={onRelease} />
@@ -837,7 +784,6 @@ function Pile({
   return (
     <section>
       <h3 className="mb-2 font-heading text-xl">{title}</h3>
-      {cards.length === 0 ? <p className="text-sm text-muted-foreground">Пока пусто.</p> : null}
       <div className="flex flex-wrap gap-2">
         {cards.map((card) => (
           <CardFace key={card.instanceId} defId={card.defId} onInspect={() => onInspect(card.defId)} onHold={() => onHold(card.defId)} onRelease={onRelease} />
