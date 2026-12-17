@@ -19,6 +19,7 @@ export type Cue =
   | "match-loss"
   | "menu"
   | "start"
+  | "whoosh"
 
 type HapticKind = "tap" | "play" | "heavy" | "round_win" | "round_loss"
 
@@ -63,6 +64,8 @@ export function setMuted(next: boolean) {
       /* private mode */
     }
   }
+  if (next) stopMusic()
+  else startMusic()
   muteListeners.forEach((listener) => listener())
 }
 
@@ -107,14 +110,79 @@ export function bindSoundUnlock() {
   bound = true
   const resume = () => {
     const ctx = audio()
-    if (ctx && ctx.state === "suspended") void ctx.resume()
+    if (ctx && ctx.state === "suspended") void ctx.resume().then(() => startMusic())
+    else startMusic()
+  }
+  const onHide = () => {
+    if (document.hidden) stopMusic()
+    else if (!muted) startMusic()
   }
   window.addEventListener("pointerdown", resume, { passive: true })
   window.addEventListener("keydown", resume)
+  document.addEventListener("visibilitychange", onHide)
   return () => {
     window.removeEventListener("pointerdown", resume)
     window.removeEventListener("keydown", resume)
+    document.removeEventListener("visibilitychange", onHide)
     bound = false
+  }
+}
+
+let musicGain: GainNode | null = null
+let musicTimer: number | null = null
+let musicStep = 0
+const MODE = [146.83, 164.81, 174.61, 196, 220, 246.94, 261.63, 293.66]
+
+function ensureMusic() {
+  const ctx = audio()
+  if (!ctx || musicGain) return
+  musicGain = ctx.createGain()
+  musicGain.gain.value = 0.16
+  const warm = ctx.createBiquadFilter()
+  warm.type = "lowpass"
+  warm.frequency.value = 880
+  musicGain.connect(warm).connect(ctx.destination)
+  for (const freq of [73.42, 110]) {
+    const osc = ctx.createOscillator()
+    osc.type = "sine"
+    osc.frequency.value = freq
+    const gain = ctx.createGain()
+    gain.gain.value = freq < 80 ? 0.22 : 0.12
+    osc.connect(gain).connect(musicGain)
+    osc.start()
+  }
+}
+
+function pluck() {
+  if (muted || (browser() && document.hidden) || !musicGain) return
+  const ctx = audio()
+  if (!ctx) return
+  const freq = MODE[musicStep % MODE.length] ?? 146.83
+  musicStep += 1
+  const osc = ctx.createOscillator()
+  osc.type = "triangle"
+  osc.frequency.value = freq
+  const gain = ctx.createGain()
+  const now = ctx.currentTime
+  gain.gain.setValueAtTime(0.0001, now)
+  gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72)
+  osc.connect(gain).connect(musicGain)
+  osc.start(now)
+  osc.stop(now + 0.76)
+}
+
+function startMusic() {
+  if (!browser() || muted || musicTimer != null) return
+  ensureMusic()
+  pluck()
+  musicTimer = window.setInterval(pluck, 560)
+}
+
+function stopMusic() {
+  if (musicTimer != null) {
+    window.clearInterval(musicTimer)
+    musicTimer = null
   }
 }
 
@@ -185,6 +253,7 @@ const HAPTIC: Record<Cue, HapticKind> = {
   clear: "tap",
   place: "play",
   start: "play",
+  whoosh: "play",
   "place-heavy": "heavy",
   horn: "heavy",
   scorch: "heavy",
@@ -242,6 +311,11 @@ function perform(cue: Cue) {
     noise(ctx, now + 0.04, 1400, 1.4, "bandpass", 0.04, 0.004, 0.08)
     noise(ctx, now + 0.09, 900, 1.1, "bandpass", 0.03, 0.004, 0.07)
     tone(ctx, now, 90, 48, "sine", 0.05, 0.01, 0.2, 280)
+    return
+  }
+  if (cue === "whoosh") {
+    noise(ctx, now, 280, 0.35, "lowpass", 0.07, 0.04, 0.55)
+    tone(ctx, now, 90, 46, "sine", 0.05, 0.03, 0.5, 240)
     return
   }
   if (cue === "pass") {
