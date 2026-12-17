@@ -796,7 +796,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
   padding: 1rem;
+  border-radius: 0;
   background: rgba(8, 10, 8, 0.72);
   pointer-events: none;
   animation: veil-in 180ms ease;

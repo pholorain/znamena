@@ -236,6 +236,7 @@ function Table({
 
   return (
     <main ref={tableRef} className="table-shell yard felt relative" data-testid="board">
+      <div className="top-rail">
       <div className="seat is-far">
         <span className="seat-mark">{match.round}</span>
         <img className="seat-portrait" src={HERO[match.opponent.faction].src} alt="" />
@@ -260,6 +261,21 @@ function Table({
           })}
         </div>
         <span className="foe-count">{match.opponent.hand.length}</span>
+      </div>
+      <footer className="table-foot flex flex-wrap items-center gap-2">
+        <Button variant="outline" disabled={!readyLeader} onClick={() => act({ type: "leader" })}>
+          {leader.name}
+        </Button>
+        <Button variant="outline" onClick={() => setPile(true)}>
+          Сброс {match.player.discard.length}/{match.opponent.discard.length}
+        </Button>
+        <RulesDialog />
+        {match.phase !== "match-end" ? (
+          <button type="button" className="text-button ml-auto" onClick={() => act({ type: "resign" })}>
+            Сдаться
+          </button>
+        ) : null}
+      </footer>
       </div>
       {foePass ? (
         <div className="pass-flash" role="status" data-testid="foe-pass">
@@ -290,14 +306,14 @@ function Table({
             <YardScore key={`player-${row}`} state={match} side="player" row={row} />
           ))}
         </div>
-        <RoundBanner
-          state={match}
-          onContinue={() => act({ type: "continue" })}
-          onChoose={(starter) => act({ type: "choose-starter", starter })}
-          onRematch={onRematch}
-          onMenu={onMenu}
-        />
       </div>
+      <RoundBanner
+        state={match}
+        onContinue={() => act({ type: "continue" })}
+        onChoose={(starter) => act({ type: "choose-starter", starter })}
+        onRematch={onRematch}
+        onMenu={onMenu}
+      />
       <div className="seat is-near">
         <img className="seat-portrait" src={HERO[match.player.faction].src} alt="" />
         <div className="seat-id">
@@ -319,20 +335,6 @@ function Table({
       )}
 
       <ChoiceBar state={match} onAct={act} onInspect={showCard} onHold={showCard} onRelease={hideCard} />
-      <footer className="table-foot flex flex-wrap items-center gap-2">
-        <Button variant="outline" disabled={!readyLeader} onClick={() => act({ type: "leader" })}>
-          {leader.name}
-        </Button>
-        <Button variant="outline" onClick={() => setPile(true)}>
-          Сброс {match.player.discard.length}/{match.opponent.discard.length}
-        </Button>
-        <RulesDialog />
-        {match.phase !== "match-end" ? (
-          <button type="button" className="text-button ml-auto" onClick={() => act({ type: "resign" })}>
-            Сдаться
-          </button>
-        ) : null}
-      </footer>
       {looked ? (
         <p className="look-line">
           <span className="text-[var(--ivory)]">{looked.name}. </span>
@@ -652,7 +654,7 @@ function RoundBanner({
 }) {
   if (state.phase === "choose-starter") {
     return (
-      <div className="board-overlay absolute inset-0 z-10 flex items-center justify-center bg-black/45 p-4">
+      <div className="board-overlay fixed inset-0 z-30 flex h-[100dvh] w-screen items-center justify-center bg-black/45 p-4">
         <div className="banner-panel">
           <p className="wordmark text-4xl">Кто открывает раунд?</p>
           <p className="mt-2 text-sm text-[var(--ivory-dim)]">Лесной Союз ходит первым только если сам так решил. Вторым обычно спокойнее.</p>
@@ -673,7 +675,7 @@ function RoundBanner({
   const last = state.recap[state.recap.length - 1]
   const copy = resultCopy(state)
   return (
-    <div className="board-overlay absolute inset-0 z-10 flex items-center justify-center bg-black/45 p-4">
+    <div className="board-overlay fixed inset-0 z-30 flex h-[100dvh] w-screen items-center justify-center bg-black/45 p-4">
       <div className="banner-panel">
         <p className="wordmark text-5xl">{copy.title}</p>
         {last ? (

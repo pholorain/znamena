@@ -1,11 +1,15 @@
 html,
 body {
   margin: 0;
+  width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+  background-color: #120c09;
 }
 
 .play-frame {
+  width: 100%;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -1643,5 +1647,185 @@ body::before {
   .seat-title,
   .yard .look-line {
     display: none;
+  }
+}
+
+/* Full-viewport scrims. Kept outside the board's perspective box so a
+   wide 20:9 screen cannot clip them into a vertical seam. */
+.board-overlay,
+.lens,
+[data-slot="dialog-overlay"] {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+}
+
+.board-overlay {
+  z-index: 30;
+  background-color: rgba(0, 0, 0, 0.45);
+}
+
+.table-shell.yard {
+  width: 100%;
+  height: 100%;
+  background-color: #120c09;
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+}
+
+.top-rail {
+  display: contents;
+}
+
+@media (orientation: portrait) {
+  .board-overlay,
+  .lens,
+  [data-slot="dialog-overlay"] {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* Phone landscape: keep the opponent seat, the card fan, and the controls
+   pill in three lanes so they cannot stack on a ~20:9 screen. */
+@media (orientation: landscape) and (max-height: 520px),
+  (orientation: landscape) and (max-width: 960px) {
+  .yard > .top-rail {
+    position: absolute;
+    top: 0.22rem;
+    right: max(0.3rem, env(safe-area-inset-right, 0px));
+    left: max(0.3rem, env(safe-area-inset-left, 0px));
+    z-index: 8;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.45rem;
+    min-width: 0;
+    pointer-events: none;
+  }
+
+  .yard > .top-rail > * {
+    pointer-events: auto;
+  }
+
+  .yard > .top-rail > .seat.is-far,
+  .yard > .top-rail > .foe-hand,
+  .yard > .top-rail > .table-foot {
+    position: relative;
+    inset: auto;
+    transform: none;
+  }
+
+  .yard > .top-rail > .seat.is-far {
+    flex: 0 0 auto;
+    gap: 0.32rem;
+    max-width: none;
+    padding: 0.16rem 0.5rem 0.16rem 0.2rem;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-mark {
+    font-size: 1rem;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-portrait {
+    width: 1.65rem;
+    height: 1.65rem;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-name {
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .yard > .top-rail > .seat.is-far .seat-total {
+    font-size: 1.2rem;
+  }
+
+  .yard > .top-rail > .foe-hand {
+    flex: 1 1 auto;
+    display: flex;
+    width: auto;
+    min-width: 0;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0;
+    background: none;
+  }
+
+  .yard .foe-hand .backs {
+    height: 2.35rem;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .yard .foe-fan {
+    margin: 0 -0.48rem;
+    transform: rotate(calc(var(--rot) * 0.45));
+  }
+
+  .yard .foe-hand .card-back {
+    width: 1.45rem;
+    height: 1.95rem;
+  }
+
+  .yard > .top-rail > .table-foot {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    width: auto;
+    max-width: none;
+    padding: 0.22rem 0.6rem;
+  }
+
+  .yard .table-foot .text-button {
+    margin-left: 0;
+  }
+
+  .yard .table-foot [data-slot="button"],
+  .yard .table-foot .text-button {
+    font-size: 0.7rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .yard > .seat.is-near {
+    bottom: calc(0.4rem + env(safe-area-inset-bottom, 0px));
+    left: max(0.35rem, env(safe-area-inset-left, 0px));
+  }
+
+  .yard > .seat-pass {
+    left: calc(0.7rem + env(safe-area-inset-left, 0px));
+  }
+
+  .yard > .draw-deck {
+    right: max(0.4rem, env(safe-area-inset-right, 0px));
+  }
+
+  .yard .hand-bay {
+    right: calc(5.4rem + env(safe-area-inset-right, 0px));
+    left: calc(9.2rem + env(safe-area-inset-left, 0px));
+  }
+
+  .banner-panel {
+    max-width: min(28rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 1.25rem);
+    overflow: auto;
+    padding: 0.7rem 0.9rem 0.65rem;
+  }
+
+  .banner-panel .wordmark {
+    font-size: 2rem;
+  }
+
+  [data-slot="dialog-content"] {
+    max-height: calc(100dvh - 1.25rem);
+    overflow: auto;
   }
 }
