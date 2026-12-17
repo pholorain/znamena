@@ -159,8 +159,42 @@
   transform: none;
 }
 
+.dock-icon {
+  width: 34px;
+  height: 34px;
+  color: #8b857c;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.dock-icon .accent {
+  stroke: currentColor;
+}
+
 .dock-tab.is-on .dock-icon {
-  filter: drop-shadow(0 0 6px rgba(201, 166, 91, 0.65));
+  width: 36px;
+  height: 36px;
+  color: #eee8dc;
+  filter: drop-shadow(0 0 6px rgba(201, 166, 91, 0.7));
+}
+
+.dock-tab.is-on .dock-icon .accent {
+  stroke: #c9a65b;
+}
+
+.card-face {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.lens.is-peek,
+.lens.is-peek .lens-sheet {
+  pointer-events: none;
 }
 
 .hub-page {

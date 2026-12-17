@@ -1,11 +1,6 @@
 "use client"
 
 import { useState, useSyncExternalStore, type ReactNode } from "react"
-import battleIcon from "../../app/menu/icon-battle.png"
-import clanIcon from "../../app/menu/icon-clan.png"
-import deckIcon from "../../app/menu/icon-deck.png"
-import eventsIcon from "../../app/menu/icon-events.png"
-import shopIcon from "../../app/menu/icon-shop.png"
 import { CardFace } from "@/components/game/card-face"
 import { HERO, SCENE, STAGE_SHORT } from "@/components/game/stages"
 import { Button } from "@/components/ui/button"
@@ -49,10 +44,8 @@ export function Hub({
   const loadout = useSyncExternalStore(subscribeLoadout, currentLoadout, serverLoadout)
 
   const faction = loadout.faction
-  const leaderId = loadout.leaderId
   const deck = loadout.decks[faction] ?? []
   const side = FACTIONS[faction]
-  const leader = leadersOf(faction).find((item) => item.id === leaderId) ?? leadersOf(faction)[0]!
   function update(recipe: (current: Loadout) => Loadout) {
     writeLoadout(recipe(currentLoadout()))
   }
@@ -67,11 +60,6 @@ export function Hub({
     }))
   }
 
-  function chooseLeader(id: string) {
-    play("tap")
-    update((current) => ({ ...current, leaderId: id }))
-  }
-
   function changeDeck(next: string[]) {
     update((current) => ({
       ...current,
@@ -84,24 +72,21 @@ export function Hub({
       {tab === "battle" ? (
         <BattleHub
           faction={faction}
-          leaderName={leader.name}
           motto={side.epithet}
           tools={tools}
           ready={playable(deck)}
           onDeck={() => setTab("deck")}
           onStart={() => {
             play("start")
-            onStart(faction, leader.id, deck)
+            onStart(faction, loadout.leaderId, deck)
           }}
         />
       ) : null}
       {tab === "deck" ? (
         <DeckBuilder
           faction={faction}
-          leaderId={leader.id}
           deck={deck}
           onFaction={chooseFaction}
-          onLeader={chooseLeader}
           onAdd={(id) => changeDeck(addCard(deck, id))}
           onRemove={(id) => changeDeck(removeCard(deck, id))}
           onReset={() => {
@@ -110,9 +95,9 @@ export function Hub({
           }}
         />
       ) : null}
-      {tab === "shop" ? <Placeholder title="Магазин" note="Лавка скоро откроется" mark="chest" /> : null}
-      {tab === "events" ? <Placeholder title="События" note="Раздел в разработке" mark="banner" /> : null}
-      {tab === "clan" ? <Placeholder title="Клан" note="Раздел в разработке" mark="shield" /> : null}
+      {tab === "shop" ? <Placeholder title="Магазин" kind="shop" /> : null}
+      {tab === "events" ? <Placeholder title="События" kind="events" /> : null}
+      {tab === "clan" ? <Placeholder title="Клан" kind="clan" /> : null}
       <nav className="dock" aria-label="Разделы">
         {TABS.map((item) => (
           <button
@@ -137,7 +122,6 @@ export function Hub({
 
 function BattleHub({
   faction,
-  leaderName,
   motto,
   tools,
   ready,
@@ -145,7 +129,6 @@ function BattleHub({
   onStart,
 }: {
   faction: FactionId
-  leaderName: string
   motto: string
   tools: ReactNode
   ready: boolean
@@ -161,7 +144,7 @@ function BattleHub({
         <div>
           <p className="hub-brand">Знамёна</p>
           <button type="button" className="hub-loadout" onClick={onDeck}>
-            {FACTIONS[faction].name} · {leaderName}
+            {FACTIONS[faction].name}
           </button>
         </div>
         <span className="stage-tools">{tools}</span>
@@ -169,7 +152,6 @@ function BattleHub({
       <div className="hub-fight">
         <p className="hub-motto">«{motto}»</p>
         <h1>{FACTIONS[faction].name}</h1>
-        <p className="hub-leader">{leaderName}</p>
         <Button className="war-button hub-go" data-testid="start-match" disabled={!ready} onClick={onStart}>
           ◆ В бой
         </Button>
@@ -180,26 +162,22 @@ function BattleHub({
 
 function DeckBuilder({
   faction,
-  leaderId,
   deck,
   onFaction,
-  onLeader,
   onAdd,
   onRemove,
   onReset,
 }: {
   faction: FactionId
-  leaderId: string
   deck: string[]
   onFaction: (id: FactionId) => void
-  onLeader: (id: string) => void
   onAdd: (id: string) => void
   onRemove: (id: string) => void
   onReset: () => void
 }) {
   const [focus, setFocus] = useState<string | null>(null)
+  const [peek, setPeek] = useState<string | null>(null)
   const sum = tally(deck)
-  const leader = leadersOf(faction).find((item) => item.id === leaderId) ?? leadersOf(faction)[0]!
   const counts = new Map<string, number>()
   for (const id of deck) counts.set(id, (counts.get(id) ?? 0) + 1)
   const looked = focus ? defOf(focus) : null
@@ -232,20 +210,7 @@ function DeckBuilder({
           </button>
         ))}
       </div>
-      <div className="deck-leaders">
-        {leadersOf(faction).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={cn("leader-pick", item.id === leader.id && "is-on")}
-            aria-pressed={item.id === leader.id}
-            onClick={() => onLeader(item.id)}
-          >
-            <span className="block">{item.id === leader.id ? "◆" : "◇"} {item.name}</span>
-            <span className="leader-text">{item.text}</span>
-          </button>
-        ))}
-      </div>
+      {focus ? (
       <VoidCard
         defId={looked?.id ?? null}
         count={lookedCount}
@@ -262,7 +227,7 @@ function DeckBuilder({
           onRemove(focus)
         }}
       />
-      <p className="deck-rule">Не меньше 15 карт и 10 отрядов. Одинаковых отрядов — до трёх, особых — по одной.</p>
+      ) : null}
       <div className="deck-scroll">
         <section>
           <h2>В колоде</h2>
@@ -272,6 +237,8 @@ function DeckBuilder({
                 <CardFace
                   defId={id}
                   size="board"
+                  onHold={() => setPeek(id)}
+                  onRelease={() => setPeek(null)}
                   onClick={() => {
                     play("tap")
                     setFocus(id)
@@ -292,18 +259,33 @@ function DeckBuilder({
                   <CardFace
                     defId={card.id}
                     size="board"
+                    onHold={() => setPeek(card.id)}
+                    onRelease={() => setPeek(null)}
                     onClick={() => {
                       play("tap")
                       setFocus(card.id)
                     }}
                   />
-                  <i>{count > 0 ? `×${count}` : isUnit(card) ? "отряд" : "особая"}</i>
+                  {count > 0 ? <i>×{count}</i> : null}
                 </div>
               )
             })}
           </div>
         </section>
       </div>
+      {peek ? (
+        <div className="lens is-peek" role="dialog" aria-modal="true" aria-label={defOf(peek).name}>
+          <article className={cn("lens-sheet void-card", (defOf(peek).hero || !isUnit(defOf(peek))) && "is-legend")}>
+            <CardFace defId={peek} size="focus" />
+            <div className="lens-copy">
+              <p className="void-rarity">{rarityLine(defOf(peek))}</p>
+              <p className="wordmark void-title">{defOf(peek).name}</p>
+              <p className="void-lore">{defOf(peek).flavor}</p>
+              <p className="void-perk">{describe(defOf(peek))}</p>
+            </div>
+          </article>
+        </div>
+      ) : null}
     </section>
   )
 }
@@ -323,15 +305,7 @@ function VoidCard({
   onAdd: () => void
   onRemove: () => void
 }) {
-  if (!defId) {
-    return (
-      <article className="void-card" data-testid="void-card">
-        <p className="void-rarity">Карта</p>
-        <h2>Выберите карту</h2>
-        <p className="void-lore">Нажмите отряд в колоде или среди доступных.</p>
-      </article>
-    )
-  }
+  if (!defId) return null
   const card = defOf(defId)
   const legendary = Boolean(card.hero) || !isUnit(card)
   const power = Math.max(0, Math.min(10, card.power))
@@ -355,26 +329,59 @@ function VoidCard({
   )
 }
 
-function Placeholder({ title, note, mark }: { title: string; note: string; mark: "chest" | "banner" | "shield" }) {
+function Placeholder({ title, kind }: { title: string; kind: Tab }) {
   return (
     <section className="hub-page hub-soon">
-      <DockIcon kind={mark === "chest" ? "shop" : mark === "banner" ? "events" : "clan"} />
+      <DockIcon kind={kind} />
       <h1>{title}</h1>
-      <p>{note}</p>
-      <p className="hub-kicker">◆ Скоро</p>
     </section>
   )
 }
 
-const DOCK_ICONS = {
-  shop: shopIcon,
-  deck: deckIcon,
-  battle: battleIcon,
-  events: eventsIcon,
-  clan: clanIcon,
-} as const
-
 function DockIcon({ kind }: { kind: Tab }) {
-  const icon = DOCK_ICONS[kind]
-  return <img src={icon.src} alt="" className="dock-icon" width={38} height={38} draggable={false} />
+  const common = { viewBox: "0 0 32 32", className: "dock-icon", "aria-hidden": true } as const
+  if (kind === "shop") {
+    return (
+      <svg {...common}>
+        <path d="M6 14h20l-1.5 12h-17z" />
+        <path d="M9 14l2.2-6h9.6L23 14" />
+        <path className="accent" d="M16 17.2v5.2M13.6 19.8h4.8" />
+      </svg>
+    )
+  }
+  if (kind === "deck") {
+    return (
+      <svg {...common}>
+        <path d="M8 8.5l6-3 6 3v13l-6 3-6-3z" />
+        <path d="M11 7.2l6-2.4 4.2 2.1" />
+        <path className="accent" d="M14 15.2l2-3.2 2 3.2-2 1.2z" />
+      </svg>
+    )
+  }
+  if (kind === "battle") {
+    return (
+      <svg {...common}>
+        <path d="M7 6l7 18M25 6l-7 18" />
+        <path d="M16 11l5 2.2v4.2c0 3.2-2.1 5.2-5 6.6-2.9-1.4-5-3.4-5-6.6v-4.2z" />
+        <path className="accent" d="M16 14.2v4.4" />
+      </svg>
+    )
+  }
+  if (kind === "events") {
+    return (
+      <svg {...common}>
+        <path d="M6 18c4-1 6-6 7-12 3 5 6 8 11 9-4 1-7 4-8 9-1-4-4-6-10-6z" />
+        <path d="M18 20.5h8v5h-8z" />
+        <path className="accent" d="M20 20.5v-2.2h4v2.2" />
+      </svg>
+    )
+  }
+  return (
+    <svg {...common}>
+      <path d="M8 26V14l8-8 8 8v12" />
+      <path d="M13 26v-6h6v6" />
+      <path d="M16 6v-2" />
+      <path className="accent" d="M16 4l3 5h-6z" />
+    </svg>
+  )
 }

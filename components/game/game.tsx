@@ -10,30 +10,25 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import { takeAiTurn } from "@/lib/ai"
 import {
   FACTIONS,
   ROW_NAME,
   ROWS,
-  RULES,
   defOf,
   describe,
   rarityLine,
   tags,
   isReviveable,
-  leaderById,
 } from "@/lib/catalog"
 import { loadLoadout } from "@/lib/deck"
 import {
   applyAction,
   cardPower,
   createMatch,
-  leaderAvailable,
   musterChoices,
   reviveOptions,
   rowPower,
@@ -82,12 +77,7 @@ export function Game() {
         />
       ) : (
         <Hub
-          tools={
-            <>
-              <SoundToggle />
-              <RulesDialog />
-            </>
-          }
+          tools={<SoundToggle />}
           onStart={(nextFaction, nextLeader, deck) => begin(nextFaction, nextLeader, deck, true)}
         />
       )}
@@ -125,17 +115,9 @@ function Table({
   onRematch: () => void
   onMenu: () => void
 }) {
-  const [look, setLook] = useState<string | null>(null)
   const [lens, setLens] = useState<string | null>(null)
-  const showCard = (id: string) => {
-    setLook(id)
-    setLens(id)
-  }
-  const hidePeek = () => setLook(null)
-  const closeLens = () => {
-    setLook(null)
-    setLens(null)
-  }
+  const showCard = (id: string) => setLens(id)
+  const closeLens = () => setLens(null)
   const [pile, setPile] = useState(false)
   const [foePass, setFoePass] = useState<string | null>(null)
   const logHead = useRef<string | null>(null)
@@ -207,12 +189,9 @@ function Table({
 
   const yours = sidePower(match, "player")
   const theirs = sidePower(match, "opponent")
-  const leader = leaderById(match.player.leaderId)
   const foe = FACTIONS[match.opponent.faction]
   const you = FACTIONS[match.player.faction]
-  const readyLeader = leaderAvailable(match, "player")
   const yourTurn = match.phase === "play" && match.turn === "player" && !match.pending
-  const looked = look ? defOf(look) : null
 
   return (
     <main ref={tableRef} className="table-shell yard felt relative" data-testid="board">
@@ -222,7 +201,6 @@ function Table({
         <img className="seat-portrait" src={HERO[match.opponent.faction].src} alt="" />
         <div className="seat-id">
           <p className="seat-name" style={{ color: foe.color }}>{STAGE_SHORT[match.opponent.faction]}</p>
-          <p className="seat-title">{leaderById(match.opponent.leaderId).name}</p>
           <Lives lives={match.opponent.lives} color={foe.color} />
           {match.phase === "play" && match.opponent.passed ? <span className="pass-seal">пас</span> : null}
         </div>
@@ -243,13 +221,9 @@ function Table({
         <span className="foe-count">{match.opponent.hand.length}</span>
       </div>
       <footer className="table-foot flex flex-wrap items-center gap-2">
-        <Button variant="outline" disabled={!readyLeader} onClick={() => act({ type: "leader" })}>
-          {leader.name}
-        </Button>
         <Button variant="outline" onClick={() => setPile(true)}>
           Сброс {match.player.discard.length}/{match.opponent.discard.length}
         </Button>
-        <RulesDialog />
         <SoundToggle />
         {match.phase !== "match-end" ? (
           <button type="button" className="text-button resign-seal" onClick={() => act({ type: "resign" })}>
@@ -271,12 +245,12 @@ function Table({
         <div className="yard-rows">
           <div className="arena-half is-far">
             {ENEMY_ROWS.map((row) => (
-              <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={showCard} onHold={showCard} onRelease={hidePeek} onAct={act} />
+              <BattleRow key={`opponent-${row}`} state={match} side="opponent" row={row} onInspect={showCard} onHold={showCard} onRelease={closeLens} onAct={act} />
             ))}
           </div>
           <div className="arena-half is-near">
             {ROWS.map((row) => (
-              <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={showCard} onHold={showCard} onRelease={hidePeek} onAct={act} />
+              <BattleRow key={`player-${row}`} state={match} side="player" row={row} onInspect={showCard} onHold={showCard} onRelease={closeLens} onAct={act} />
             ))}
           </div>
         </div>
@@ -300,14 +274,6 @@ function Table({
         <img className="seat-portrait" src={HERO[match.player.faction].src} alt="" />
         <div className="seat-id">
           <p className="seat-name" style={{ color: you.color }}>{STAGE_SHORT[match.player.faction]}</p>
-          <button
-            type="button"
-            className={cn("seat-title seat-leader", readyLeader && yourTurn && "is-ready")}
-            disabled={!readyLeader || !yourTurn}
-            onClick={() => act({ type: "leader" })}
-          >
-            {leader.name}
-          </button>
           <Lives lives={match.player.lives} color={you.color} />
           {match.phase === "play" && match.player.passed ? <span className="pass-seal">пас</span> : null}
         </div>
@@ -323,13 +289,7 @@ function Table({
         </Button>
       )}
 
-      <ChoiceBar state={match} onAct={act} onInspect={showCard} onHold={showCard} onRelease={hidePeek} />
-      {looked ? (
-        <p className="look-line">
-          <span className="text-[var(--ivory)]">{looked.name}. </span>
-          {looked.flavor} {describe(looked)}
-        </p>
-      ) : null}
+      <ChoiceBar state={match} onAct={act} onInspect={showCard} onHold={showCard} onRelease={closeLens} />
 
       <div className="hand-bay">
       <div className="hand-row" ref={handRef}>
@@ -347,7 +307,7 @@ function Table({
               testId={`hand-${card.instanceId}`}
               onInspect={() => showCard(card.defId)}
               onHold={() => showCard(card.defId)}
-              onRelease={hidePeek}
+              onRelease={closeLens}
               onClick={() => {
                 if (match.phase === "mulligan") {
                   play("tap")
@@ -360,7 +320,6 @@ function Table({
           </span>
           )
         })}
-        {match.player.hand.length === 0 ? <p className="row-empty self-center">В руке пусто.</p> : null}
       </div>
       </div>
       <div className="draw-deck" aria-label={`В колоде ${match.player.deck.length}`}>
@@ -376,8 +335,8 @@ function Table({
         )}
       </div>
 
-      <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={showCard} onHold={showCard} onRelease={hidePeek} />
-      {lens ? <CardLens defId={lens} onClose={closeLens} /> : null}
+      <DiscardDialog open={pile} onOpenChange={setPile} state={match} onInspect={showCard} onHold={showCard} onRelease={closeLens} />
+      {lens ? <CardLens defId={lens} /> : null}
       <p className="sr-only" aria-live="polite">
         {match.log[0]}
       </p>
@@ -655,7 +614,6 @@ function RoundBanner({
       <div className="board-overlay fixed inset-0 z-30 flex h-[100dvh] w-screen items-center justify-center bg-black/45 p-4">
         <div className="banner-panel">
           <p className="wordmark text-4xl">Кто открывает раунд?</p>
-          <p className="mt-2 text-sm text-[var(--ivory-dim)]">Лесной Союз ходит первым только если сам так решил. Вторым обычно спокойнее.</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button className="war-button" data-testid="start-self" onClick={() => onChoose("player")}>
               ◆ Я
@@ -733,7 +691,7 @@ function layoutKey(state: GameState) {
   return [state.seq, state.phase, state.player.hand.map((card) => card.instanceId).join(","), rowIds("player"), rowIds("opponent")].join("|")
 }
 
-function CardLens({ defId, onClose }: { defId: string; onClose: () => void }) {
+function CardLens({ defId }: { defId: string }) {
   const card = defOf(defId)
   const faction = card.faction === "neutral" ? "Нейтральная" : FACTIONS[card.faction].name
   const legendary = Boolean(card.hero) || card.row === "special"
@@ -741,7 +699,7 @@ function CardLens({ defId, onClose }: { defId: string; onClose: () => void }) {
   const power = Math.max(0, Math.min(10, card.power))
 
   return (
-    <div className="lens" role="dialog" aria-modal="true" aria-label={card.name} onPointerDown={onClose}>
+    <div className="lens is-peek" role="dialog" aria-modal="true" aria-label={card.name}>
       <article className={cn("lens-sheet void-card", legendary && "is-legend")} onPointerDown={(event) => event.stopPropagation()}>
         <CardFace defId={defId} size="focus" />
         <div className="lens-copy">
@@ -780,38 +738,6 @@ function SoundToggle() {
   )
 }
 
-function RulesDialog() {
-  return (
-    <Dialog>
-      <DialogTrigger className="text-button">Как играть</DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-2xl">Как держать знамя</DialogTitle>
-          <DialogDescription>Коротко о дуэли, без строевого устава.</DialogDescription>
-        </DialogHeader>
-        <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
-          {RULES.map((rule) => (
-            <section key={rule.title}>
-              <h3 className="font-heading text-xl">{rule.title}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">{rule.body}</p>
-            </section>
-          ))}
-          <section>
-            <h3 className="font-heading text-xl">Четыре знамени</h3>
-            <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
-              {(Object.keys(FACTIONS) as FactionId[]).map((id) => (
-                <li key={id}>
-                  <span className="text-foreground">{FACTIONS[id].name}.</span> {FACTIONS[id].passive}
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 function DiscardDialog({
   open,
   onOpenChange,
@@ -832,7 +758,6 @@ function DiscardDialog({
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="font-heading text-2xl">Сброс</DialogTitle>
-          <DialogDescription>Сыгранные карты. Лекарь и эдикт берут отсюда.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
           <Pile title="Ваш" cards={state.player.discard} onInspect={onInspect} onHold={onHold} onRelease={onRelease} />
@@ -859,7 +784,6 @@ function Pile({
   return (
     <section>
       <h3 className="mb-2 font-heading text-xl">{title}</h3>
-      {cards.length === 0 ? <p className="text-sm text-muted-foreground">Пока пусто.</p> : null}
       <div className="flex flex-wrap gap-2">
         {cards.map((card) => (
           <CardFace key={card.instanceId} defId={card.defId} onInspect={() => onInspect(card.defId)} onHold={() => onHold(card.defId)} onRelease={onRelease} />
