@@ -1,6 +1,11 @@
 "use client"
 
 import { useState, useSyncExternalStore, type ReactNode } from "react"
+import battleIcon from "../../app/menu/icon-battle.png"
+import clanIcon from "../../app/menu/icon-clan.png"
+import deckIcon from "../../app/menu/icon-deck.png"
+import eventsIcon from "../../app/menu/icon-events.png"
+import shopIcon from "../../app/menu/icon-shop.png"
 import { CardFace } from "@/components/game/card-face"
 import { HERO, SCENE, STAGE_SHORT } from "@/components/game/stages"
 import { Button } from "@/components/ui/button"
@@ -297,42 +302,15 @@ function Placeholder({ title, note, mark }: { title: string; note: string; mark:
   )
 }
 
-function DockIcon({ kind }: { kind: Tab | "shop" | "events" | "clan" }) {
-  const common = { viewBox: "0 0 32 32", className: "dock-icon", "aria-hidden": true } as const
-  if (kind === "shop") {
-    return (
-      <svg {...common}>
-        <path d="M6 14h20l-2 12H8L6 14z" />
-        <path d="M10 14l2-6h8l2 6" />
-      </svg>
-    )
-  }
-  if (kind === "deck") {
-    return (
-      <svg {...common}>
-        <path d="M8 6h12l4 4v16H8V6z" />
-        <path d="M20 6v4h4M12 16h8M12 20h6" />
-      </svg>
-    )
-  }
-  if (kind === "battle") {
-    return (
-      <svg {...common}>
-        <path d="M9 5h10l-2 6 2 6H9V5z" />
-        <path d="M9 4v24" />
-      </svg>
-    )
-  }
-  if (kind === "events") {
-    return (
-      <svg {...common}>
-        <path d="M16 4l3 7h7l-5.5 4.5L23 23l-7-4-7 4 2.5-7.5L6 11h7z" />
-      </svg>
-    )
-  }
-  return (
-    <svg {...common}>
-      <path d="M16 4l8 4v7c0 6-3.5 10-8 13-4.5-3-8-7-8-13V8z" />
-    </svg>
-  )
+const DOCK_ICONS = {
+  shop: shopIcon,
+  deck: deckIcon,
+  battle: battleIcon,
+  events: eventsIcon,
+  clan: clanIcon,
+} as const
+
+function DockIcon({ kind }: { kind: Tab }) {
+  const icon = DOCK_ICONS[kind]
+  return <img src={icon.src} alt="" className="dock-icon" width={38} height={38} draggable={false} />
 }

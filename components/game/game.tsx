@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useCardMotions } from "@/components/game/motion"
 import { CardBack, CardFace } from "@/components/game/card-face"
+import { BoardFx, FogCanvas, weatherWord } from "@/components/game/fx"
 import { Hub } from "@/components/game/hub"
 import { HERO, STAGE_SHORT } from "@/components/game/stages"
 import { Button } from "@/components/ui/button"
@@ -38,7 +39,7 @@ import {
   sidePower,
   weatherChoices,
 } from "@/lib/engine"
-import { bindSoundUnlock, isMuted, play, subscribeMute, toggleMuted, voice } from "@/lib/sound"
+import { bindSoundUnlock, isMuted, play, setMusicScene, subscribeMute, toggleMuted, voice } from "@/lib/sound"
 import type { Action, FactionId, GameState, RowId, Side } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -48,6 +49,10 @@ export function Game() {
   useEffect(() => bindSoundUnlock(), [])
   const [match, setMatch] = useState<GameState | null>(null)
   const [veil, setVeil] = useState<"in" | "out" | null>(null)
+
+  useEffect(() => {
+    setMusicScene(match ? "battle" : "menu")
+  }, [match])
 
   function begin(nextFaction: FactionId, nextLeader: string, deck?: string[], fog = false) {
     const open = () => setMatch(createMatch(nextFaction, nextLeader, Math.floor(Math.random() * 1_000_000_000), deck))
@@ -60,8 +65,8 @@ export function Game() {
     window.setTimeout(() => {
       open()
       setVeil("out")
-      window.setTimeout(() => setVeil(null), 700)
-    }, 520)
+      window.setTimeout(() => setVeil(null), 760)
+    }, 560)
   }
 
   return (
@@ -85,7 +90,7 @@ export function Game() {
           onStart={(nextFaction, nextLeader, deck) => begin(nextFaction, nextLeader, deck, true)}
         />
       )}
-      {veil ? <div className={cn("fog", veil === "out" && "is-out")} aria-hidden><i /><i /><i /></div> : null}
+      {veil ? <FogCanvas phase={veil} /> : null}
     </>
   )
 }
@@ -260,6 +265,7 @@ function Table({
         </div>
       ) : null}
       <div className="board-scroll">
+        <BoardFx state={match} />
         <div className="yard-rows">
           <div className="arena-half is-far">
             {ENEMY_ROWS.map((row) => (
@@ -454,12 +460,12 @@ function ScoreNum({ value, ahead, align }: { value: number; ahead: boolean; alig
 }
 
 function YardScore({ state, side, row }: { state: GameState; side: Side; row: RowId }) {
-  const weather = state.weather[row]
+  const weather = weatherWord(state, row)
   const horn = state.rows[side][row].horn
   return (
     <p className="yard-num">
       <span key={rowPower(state, side, row)}>{rowPower(state, side, row)}</span>
-      {weather ? <i>{row === "field" ? "стужа" : "ливень"}</i> : horn ? <i>рог</i> : null}
+      {weather ? <i>{weather}</i> : horn ? <i>рог</i> : null}
     </p>
   )
 }
@@ -509,7 +515,13 @@ function BattleRow({
     side === "player" &&
     (pending?.kind === "horn" || pending?.kind === "leader-horn") &&
     !state.rows.player[row].horn
-  const weatherClass = state.weather[row] ? (row === "field" ? "is-frost" : "is-rain") : ""
+  const weatherClass = state.weather[row]
+    ? row === "siege"
+      ? "is-rain"
+      : weatherWord(state, row) === "туман"
+        ? "is-fog"
+        : "is-frost"
+    : ""
   const cards = state.rows[side][row].cards
   const rowRef = usePackedRow(cards.length)
 

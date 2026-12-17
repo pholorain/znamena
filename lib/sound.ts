@@ -131,52 +131,120 @@ export function bindSoundUnlock() {
 let musicGain: GainNode | null = null
 let musicTimer: number | null = null
 let musicStep = 0
-const MODE = [146.83, 164.81, 174.61, 196, 220, 246.94, 261.63, 293.66]
+let musicScene: "menu" | "battle" = "menu"
+const PHRYGIAN = [73.42, 77.78, 82.41, 87.31, 98, 103.83, 116.54, 130.81]
+
+export function setMusicScene(next: "menu" | "battle") {
+  musicScene = next
+  if (musicGain) musicGain.gain.setTargetAtTime(next === "battle" ? 0.2 : 0.11, audio()?.currentTime ?? 0, 0.08)
+}
 
 function ensureMusic() {
   const ctx = audio()
   if (!ctx || musicGain) return
   musicGain = ctx.createGain()
-  musicGain.gain.value = 0.16
+  musicGain.gain.value = 0.11
   const warm = ctx.createBiquadFilter()
   warm.type = "lowpass"
-  warm.frequency.value = 880
+  warm.frequency.value = 1400
+  const delay = ctx.createDelay(0.5)
+  delay.delayTime.value = 0.21
+  const feedback = ctx.createGain()
+  feedback.gain.value = 0.24
+  const wet = ctx.createGain()
+  wet.gain.value = 0.32
   musicGain.connect(warm).connect(ctx.destination)
-  for (const freq of [73.42, 110]) {
+  musicGain.connect(delay)
+  delay.connect(feedback).connect(delay)
+  delay.connect(wet).connect(warm)
+  for (const freq of [36.71, 55]) {
     const osc = ctx.createOscillator()
-    osc.type = "sine"
+    osc.type = "sawtooth"
     osc.frequency.value = freq
     const gain = ctx.createGain()
-    gain.gain.value = freq < 80 ? 0.22 : 0.12
-    osc.connect(gain).connect(musicGain)
+    gain.gain.value = 0.04
+    const low = ctx.createBiquadFilter()
+    low.type = "lowpass"
+    low.frequency.value = 180
+    osc.connect(low).connect(gain).connect(musicGain)
     osc.start()
   }
 }
 
-function pluck() {
+function drum(ctx: AudioContext, now: number, freq: number, peak: number, decay: number) {
+  if (!musicGain) return
+  const osc = ctx.createOscillator()
+  osc.type = "sine"
+  osc.frequency.setValueAtTime(freq, now)
+  osc.frequency.exponentialRampToValueAtTime(42, now + decay)
+  const gain = ctx.createGain()
+  gain.gain.setValueAtTime(peak, now)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + decay)
+  osc.connect(gain).connect(musicGain)
+  osc.start(now)
+  osc.stop(now + decay + 0.02)
+  if (!rustle) return
+  const src = ctx.createBufferSource()
+  src.buffer = rustle
+  const filter = ctx.createBiquadFilter()
+  filter.type = "lowpass"
+  filter.frequency.value = 240
+  const noiseGain = ctx.createGain()
+  noiseGain.gain.setValueAtTime(peak * 0.35, now)
+  noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08)
+  src.connect(filter).connect(noiseGain).connect(musicGain)
+  src.start(now)
+  src.stop(now + 0.1)
+}
+
+function beat() {
   if (muted || (browser() && document.hidden) || !musicGain) return
   const ctx = audio()
   if (!ctx) return
-  const freq = MODE[musicStep % MODE.length] ?? 146.83
+  const now = ctx.currentTime
+  const step = musicStep % 8
   musicStep += 1
+  const battle = musicScene === "battle"
+  if (step % 2 === 0) drum(ctx, now, battle ? 92 : 70, battle ? 0.22 : 0.08, battle ? 0.16 : 0.22)
+  if (battle && (step === 2 || step === 6) && rustle) {
+    const src = ctx.createBufferSource()
+    src.buffer = rustle
+    const filter = ctx.createBiquadFilter()
+    filter.type = "highpass"
+    filter.frequency.value = 1800
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(0.05, now)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05)
+    src.connect(filter).connect(gain).connect(musicGain)
+    src.start(now)
+    src.stop(now + 0.06)
+  }
+  if (battle && step === 0 && musicStep % 16 === 1) {
+    tone(ctx, now, 196, 146, "sawtooth", 0.025, 0.03, 0.55, 700)
+    tone(ctx, now + 0.18, 233, 174, "triangle", 0.02, 0.02, 0.7, 1200)
+  }
+  if (battle && step === 4 && musicStep % 32 === 5) {
+    tone(ctx, now, 880, 420, "square", 0.012, 0.005, 0.22, 2400)
+  }
+  if (!battle && step % 4 !== 0) return
+  const freq = PHRYGIAN[(musicStep + (battle ? 0 : 2)) % PHRYGIAN.length] ?? 73
   const osc = ctx.createOscillator()
   osc.type = "triangle"
-  osc.frequency.value = freq
+  osc.frequency.value = battle ? freq : freq / 2
   const gain = ctx.createGain()
-  const now = ctx.currentTime
   gain.gain.setValueAtTime(0.0001, now)
-  gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02)
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72)
+  gain.gain.exponentialRampToValueAtTime(battle ? 0.07 : 0.03, now + 0.02)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + (battle ? 0.22 : 0.5))
   osc.connect(gain).connect(musicGain)
   osc.start(now)
-  osc.stop(now + 0.76)
+  osc.stop(now + 0.55)
 }
 
 function startMusic() {
   if (!browser() || muted || musicTimer != null) return
   ensureMusic()
-  pluck()
-  musicTimer = window.setInterval(pluck, 560)
+  beat()
+  musicTimer = window.setInterval(beat, 272)
 }
 
 function stopMusic() {
